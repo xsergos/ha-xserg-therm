@@ -153,5 +153,3 @@ ruff format . && ruff check .
 ```
 
 На Windows Home Assistant не импортируется (нет модуля `fcntl`), поэтому там запускаются только тесты `core`: `pytest -p no:pytest_homeassistant`. Полный набор тестов идёт в Linux, WSL или CI.
-
-> Иконки пока нет: её нужно положить в `custom_components/xserg_therm/brand/icon.png` (по желанию также `logo.png`, `dark_icon.png` и `@2x`-варианты). После этого убрать `ignore: brands` из `.github/workflows/ci.yaml`.
