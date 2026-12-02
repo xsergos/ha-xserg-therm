@@ -1,0 +1,418 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Xserg Therm",
+        "description": "Выберите сущности, которые контроллер читает и которыми управляет. Комнаты добавляются потом отдельными записями.",
+        "data": {
+          "outdoor_entity": "Уличная температура",
+          "outdoor_fallback_entity": "Запасная уличная температура",
+          "away_entity": "Никого нет дома",
+          "gas_entity": "Утечка газа",
+          "boiler_entity": "Котёл",
+          "ac_entity": "Кондиционер",
+          "corridor_temperature_entity": "Температура в коридоре",
+          "corridor_schedule_entity": "Расписание коридора"
+        },
+        "data_description": {
+          "outdoor_entity": "Погода (атрибут temperature) или датчик температуры.",
+          "outdoor_fallback_entity": "Используется, когда основной источник недоступен.",
+          "away_entity": "Включено — дома никого нет.",
+          "gas_entity": "Включено — тревога по газу, котёл выключается.",
+          "boiler_entity": "Климат-сущность контура отопления котла.",
+          "ac_entity": "Климат-сущность кондиционера. Комната с кондиционером отмечается в настройках комнаты.",
+          "corridor_temperature_entity": "Датчик в неотапливаемом коридоре: при холоде соседние комнаты греются сильнее.",
+          "corridor_schedule_entity": "Помощник «Расписание», в блоках которого указан preset comfort, sleep или eco."
+        }
+      },
+      "reconfigure": {
+        "title": "Xserg Therm",
+        "description": "Изменить сущности, которые контроллер читает и которыми управляет.",
+        "data": {
+          "outdoor_entity": "Уличная температура",
+          "outdoor_fallback_entity": "Запасная уличная температура",
+          "away_entity": "Никого нет дома",
+          "gas_entity": "Утечка газа",
+          "boiler_entity": "Котёл",
+          "ac_entity": "Кондиционер",
+          "corridor_temperature_entity": "Температура в коридоре",
+          "corridor_schedule_entity": "Расписание коридора"
+        },
+        "data_description": {
+          "outdoor_entity": "Погода (атрибут temperature) или датчик температуры.",
+          "outdoor_fallback_entity": "Используется, когда основной источник недоступен.",
+          "away_entity": "Включено — дома никого нет.",
+          "gas_entity": "Включено — тревога по газу, котёл выключается.",
+          "boiler_entity": "Климат-сущность контура отопления котла.",
+          "ac_entity": "Климат-сущность кондиционера. Комната с кондиционером отмечается в настройках комнаты.",
+          "corridor_temperature_entity": "Датчик в неотапливаемом коридоре: при холоде соседние комнаты греются сильнее.",
+          "corridor_schedule_entity": "Помощник «Расписание», в блоках которого указан preset comfort, sleep или eco."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Xserg Therm уже настроен. Допускается только один экземпляр.",
+      "reconfigure_successful": "Настройки обновлены."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "entry_type": "Комната",
+      "initiate_flow": {
+        "user": "Добавить комнату"
+      },
+      "step": {
+        "user": {
+          "title": "Комната",
+          "description": "Отапливаемая комната со своим датчиком, термоголовкой и расписанием.",
+          "data": {
+            "name": "Название",
+            "temperature_entity": "Температура в комнате",
+            "trv_entity": "Термоголовка",
+            "schedule_entity": "Расписание",
+            "sensor_select_entity": "Режим датчика термоголовки",
+            "external_temperature_entity": "Внешняя температура термоголовки",
+            "corridor_neighbor": "Граничит с коридором",
+            "has_ac": "В комнате стоит кондиционер"
+          },
+          "data_description": {
+            "temperature_entity": "Передаётся термоголовке как внешняя температура.",
+            "trv_entity": "Климат-сущность термоголовки.",
+            "schedule_entity": "Помощник «Расписание», в блоках которого указан preset comfort, sleep или eco. Вне блоков комната в режиме eco.",
+            "sensor_select_entity": "Select с вариантами internal/external. Пусто: берётся по имени термоголовки, для climate.ts_living это select.ts_living_sensor.",
+            "external_temperature_entity": "Number, куда пишется температура комнаты. Пусто: для climate.ts_living это number.ts_living_external_temperature_input.",
+            "corridor_neighbor": "Пока в коридоре холодно, цель комнаты повышается.",
+            "has_ac": "Кондиционер может быть только в одной комнате."
+          }
+        },
+        "reconfigure": {
+          "title": "Комната",
+          "description": "Изменить сущности комнаты.",
+          "data": {
+            "name": "Название",
+            "temperature_entity": "Температура в комнате",
+            "trv_entity": "Термоголовка",
+            "schedule_entity": "Расписание",
+            "sensor_select_entity": "Режим датчика термоголовки",
+            "external_temperature_entity": "Внешняя температура термоголовки",
+            "corridor_neighbor": "Граничит с коридором",
+            "has_ac": "В комнате стоит кондиционер"
+          },
+          "data_description": {
+            "temperature_entity": "Передаётся термоголовке как внешняя температура.",
+            "trv_entity": "Климат-сущность термоголовки.",
+            "schedule_entity": "Помощник «Расписание», в блоках которого указан preset comfort, sleep или eco. Вне блоков комната в режиме eco.",
+            "sensor_select_entity": "Select с вариантами internal/external. Пусто: берётся по имени термоголовки, для climate.ts_living это select.ts_living_sensor.",
+            "external_temperature_entity": "Number, куда пишется температура комнаты. Пусто: для climate.ts_living это number.ts_living_external_temperature_input.",
+            "corridor_neighbor": "Пока в коридоре холодно, цель комнаты повышается.",
+            "has_ac": "Кондиционер может быть только в одной комнате."
+          }
+        }
+      },
+      "error": {
+        "multiple_ac": "Кондиционер уже назначен другой комнате.",
+        "no_ac_entity": "В настройках интеграции не выбран кондиционер."
+      },
+      "abort": {
+        "reconfigure_successful": "Комната обновлена."
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "room": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "comfort": "Комфорт",
+              "eco": "Эко",
+              "sleep": "Сон",
+              "away": "Нет дома"
+            }
+          },
+          "source": {
+            "name": "Источник цели",
+            "state": {
+              "schedule": "Расписание",
+              "override": "Вручную",
+              "away": "Нет дома",
+              "off": "Выключено"
+            }
+          },
+          "corridor_raise": {
+            "name": "Добавка из-за коридора"
+          },
+          "override": {
+            "name": "Ручная уставка"
+          },
+          "room_temperature": {
+            "name": "Температура комнатного датчика"
+          },
+          "trv_temperature": {
+            "name": "Температура датчика головки"
+          },
+          "trv_weight": {
+            "name": "Вес датчика головки"
+          },
+          "trv_target": {
+            "name": "Цель термоголовки"
+          }
+        }
+      }
+    },
+    "number": {
+      "heat_comfort": {
+        "name": "Комфорт, отопление"
+      },
+      "heat_eco": {
+        "name": "Эко, отопление"
+      },
+      "heat_sleep": {
+        "name": "Сон, отопление"
+      },
+      "heat_away": {
+        "name": "Нет дома, отопление"
+      },
+      "cool_comfort": {
+        "name": "Комфорт, охлаждение"
+      },
+      "cool_eco": {
+        "name": "Эко, охлаждение"
+      },
+      "cool_sleep": {
+        "name": "Сон, охлаждение"
+      },
+      "corridor_min_comfort": {
+        "name": "Минимум в коридоре, комфорт"
+      },
+      "corridor_min_sleep": {
+        "name": "Минимум в коридоре, сон"
+      },
+      "corridor_raise": {
+        "name": "Добавка из-за коридора"
+      },
+      "corridor_cap": {
+        "name": "Предел добавки из-за коридора"
+      },
+      "winter_below": {
+        "name": "Зима ниже"
+      },
+      "summer_above": {
+        "name": "Лето выше"
+      },
+      "shoulder_min": {
+        "name": "Минимум межсезонья"
+      },
+      "ac_heat_min_outdoor": {
+        "name": "Обогрев кондиционером от"
+      },
+      "ac_cool_min_outdoor": {
+        "name": "Охлаждение кондиционером от"
+      },
+      "ac_hysteresis": {
+        "name": "Гистерезис кондиционера"
+      },
+      "ac_min_on": {
+        "name": "Минимальная работа кондиционера"
+      },
+      "ac_min_off": {
+        "name": "Минимальный простой кондиционера"
+      },
+      "boiler_lag": {
+        "name": "Отставание комнаты для котла"
+      },
+      "boiler_lag_time": {
+        "name": "Время отставания для котла"
+      },
+      "trv_weight": {
+        "name": "Вес датчика головки"
+      },
+      "corridor_hysteresis": {
+        "name": "Гистерезис коридора"
+      },
+      "season_hysteresis": {
+        "name": "Гистерезис сезона"
+      },
+      "season_min_hold": {
+        "name": "Минимальное удержание сезона"
+      },
+      "boiler_min": {
+        "name": "Минимум теплоносителя"
+      },
+      "boiler_max": {
+        "name": "Максимум теплоносителя"
+      },
+      "boiler_change_interval": {
+        "name": "Интервал смены уставки котла"
+      },
+      "room_ok_margin": {
+        "name": "Допуск «комната прогрета»"
+      },
+      "trv_deadband": {
+        "name": "Зона нечувствительности цели головки"
+      },
+      "trv_offset_interval": {
+        "name": "Интервал пересчёта смещения головки"
+      },
+      "external_push_interval": {
+        "name": "Интервал отправки внешней температуры"
+      },
+      "outdoor_window": {
+        "name": "Окно усреднения улицы"
+      },
+      "outdoor_sample_interval": {
+        "name": "Интервал замеров улицы"
+      },
+      "outdoor_min_samples": {
+        "name": "Минимум замеров улицы"
+      },
+      "update_interval": {
+        "name": "Интервал цикла управления"
+      },
+      "boiler_curve_1_outdoor": {
+        "name": "Кривая, шаг 1: улица ниже"
+      },
+      "boiler_curve_1_coolant": {
+        "name": "Кривая, шаг 1: теплоноситель"
+      },
+      "boiler_curve_2_outdoor": {
+        "name": "Кривая, шаг 2: улица ниже"
+      },
+      "boiler_curve_2_coolant": {
+        "name": "Кривая, шаг 2: теплоноситель"
+      },
+      "boiler_curve_3_outdoor": {
+        "name": "Кривая, шаг 3: улица ниже"
+      },
+      "boiler_curve_3_coolant": {
+        "name": "Кривая, шаг 3: теплоноситель"
+      }
+    },
+    "date": {
+      "spring_start": {
+        "name": "Начало весеннего межсезонья"
+      },
+      "spring_end": {
+        "name": "Конец весеннего межсезонья"
+      },
+      "autumn_start": {
+        "name": "Начало осеннего межсезонья"
+      },
+      "autumn_end": {
+        "name": "Конец осеннего межсезонья"
+      }
+    },
+    "select": {
+      "season_mode": {
+        "name": "Режим сезона",
+        "state": {
+          "auto": "Авто",
+          "winter": "Зима",
+          "shoulder": "Межсезонье",
+          "summer": "Лето",
+          "off": "Выключено"
+        }
+      }
+    },
+    "switch": {
+      "auto": {
+        "name": "Автоматическое управление"
+      },
+      "ac_heat_enabled": {
+        "name": "Обогрев кондиционером"
+      },
+      "ac_ban": {
+        "name": "Запрет кондиционера"
+      },
+      "boiler_ban": {
+        "name": "Запрет котла"
+      }
+    },
+    "sensor": {
+      "season": {
+        "name": "Сезон",
+        "state": {
+          "winter": "Зима",
+          "shoulder": "Межсезонье",
+          "summer": "Лето",
+          "neutral": "Нейтральный"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Причина",
+            "state": {
+              "manual_season": "Задан вручную",
+              "no_outdoor_data": "Нет уличной температуры",
+              "shoulder_window": "Окно межсезонья",
+              "below_winter": "Ниже зимнего порога",
+              "above_summer": "Выше летнего порога",
+              "between": "Между порогами",
+              "season_hold": "Минимальное удержание"
+            }
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Уличная температура"
+      },
+      "outdoor_average": {
+        "name": "Уличная средняя за 24 ч"
+      },
+      "boiler_setpoint": {
+        "name": "Уставка котла"
+      },
+      "boiler_reason": {
+        "name": "Причина для котла",
+        "state": {
+          "gas_alarm": "Тревога по газу",
+          "boiler_ban": "Запрет котла",
+          "not_winter": "Не зима",
+          "weather_curve": "Погодная кривая",
+          "weather_curve_boost": "Погодная кривая с добавкой",
+          "rate_limit": "Ограничение частоты смены"
+        }
+      },
+      "ac_reason": {
+        "name": "Причина для кондиционера",
+        "state": {
+          "ac_ban": "Запрет кондиционера",
+          "ac_heat_disabled": "Обогрев кондиционером выключен",
+          "ac_season": "Не сезон кондиционера",
+          "ac_outdoor_cold": "На улице слишком холодно",
+          "ac_no_outdoor": "Нет уличной температуры",
+          "ac_boiler_on": "Работает котёл",
+          "ac_away": "Никого нет дома",
+          "ac_no_room_temp": "Нет температуры комнаты",
+          "ac_reached": "Цель достигнута",
+          "ac_needed": "Работает",
+          "ac_hold": "Минимальное время работы",
+          "ac_override": "Вручную"
+        }
+      }
+    },
+    "binary_sensor": {
+      "heat_demand": {
+        "name": "Запрос тепла"
+      },
+      "ac_blocked": {
+        "name": "Кондиционер заблокирован"
+      }
+    },
+    "button": {
+      "reset_override": {
+        "name": "Сбросить ручную уставку"
+      }
+    }
+  },
+  "exceptions": {
+    "hvac_mode_automatic": {
+      "message": "Режим следует за сезоном и вручную не меняется."
+    },
+    "room_inactive": {
+      "message": "Комната сейчас не отапливается и не охлаждается."
+    },
+    "preset_unavailable": {
+      "message": "Для пресета {preset} в текущем режиме нет температуры."
+    }
+  }
+}

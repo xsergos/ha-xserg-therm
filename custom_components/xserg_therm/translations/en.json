@@ -1,0 +1,418 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Xserg Therm",
+        "description": "Choose the entities the controller reads and drives. Rooms are added afterwards as separate entries.",
+        "data": {
+          "outdoor_entity": "Outdoor temperature",
+          "outdoor_fallback_entity": "Fallback outdoor temperature",
+          "away_entity": "Away",
+          "gas_entity": "Gas alarm",
+          "boiler_entity": "Boiler",
+          "ac_entity": "Air conditioner",
+          "corridor_temperature_entity": "Corridor temperature",
+          "corridor_schedule_entity": "Corridor schedule"
+        },
+        "data_description": {
+          "outdoor_entity": "Weather entity (its temperature attribute) or temperature sensor.",
+          "outdoor_fallback_entity": "Used when the primary source is unavailable.",
+          "away_entity": "On means nobody is home.",
+          "gas_entity": "On means gas alarm, the boiler is switched off.",
+          "boiler_entity": "Boiler heating circuit climate entity.",
+          "ac_entity": "Air conditioner climate entity. The room it belongs to is marked in the room settings.",
+          "corridor_temperature_entity": "Unheated corridor sensor; neighbouring rooms are raised when it gets cold.",
+          "corridor_schedule_entity": "Schedule helper whose blocks carry preset comfort, sleep or eco."
+        }
+      },
+      "reconfigure": {
+        "title": "Xserg Therm",
+        "description": "Change the entities the controller reads and drives.",
+        "data": {
+          "outdoor_entity": "Outdoor temperature",
+          "outdoor_fallback_entity": "Fallback outdoor temperature",
+          "away_entity": "Away",
+          "gas_entity": "Gas alarm",
+          "boiler_entity": "Boiler",
+          "ac_entity": "Air conditioner",
+          "corridor_temperature_entity": "Corridor temperature",
+          "corridor_schedule_entity": "Corridor schedule"
+        },
+        "data_description": {
+          "outdoor_entity": "Weather entity (its temperature attribute) or temperature sensor.",
+          "outdoor_fallback_entity": "Used when the primary source is unavailable.",
+          "away_entity": "On means nobody is home.",
+          "gas_entity": "On means gas alarm, the boiler is switched off.",
+          "boiler_entity": "Boiler heating circuit climate entity.",
+          "ac_entity": "Air conditioner climate entity. The room it belongs to is marked in the room settings.",
+          "corridor_temperature_entity": "Unheated corridor sensor; neighbouring rooms are raised when it gets cold.",
+          "corridor_schedule_entity": "Schedule helper whose blocks carry preset comfort, sleep or eco."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Xserg Therm is already configured. Only one instance is allowed.",
+      "reconfigure_successful": "Settings updated."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "entry_type": "Room",
+      "initiate_flow": {
+        "user": "Add room"
+      },
+      "step": {
+        "user": {
+          "title": "Room",
+          "description": "A heated room with its own sensor, radiator thermostat and schedule.",
+          "data": {
+            "name": "Name",
+            "temperature_entity": "Room temperature",
+            "trv_entity": "Radiator thermostat",
+            "schedule_entity": "Schedule",
+            "sensor_select_entity": "Thermostat sensor mode",
+            "external_temperature_entity": "Thermostat external temperature",
+            "corridor_neighbor": "Borders the corridor",
+            "has_ac": "Air conditioner is in this room"
+          },
+          "data_description": {
+            "temperature_entity": "Pushed to the thermostat as its external temperature.",
+            "trv_entity": "Climate entity of the radiator thermostat.",
+            "schedule_entity": "Schedule helper whose blocks carry preset comfort, sleep or eco. Outside blocks the room is in eco.",
+            "sensor_select_entity": "Select with options internal/external. Empty: taken from the thermostat id, climate.ts_living gives select.ts_living_sensor.",
+            "external_temperature_entity": "Number that receives the room temperature. Empty: climate.ts_living gives number.ts_living_external_temperature_input.",
+            "corridor_neighbor": "The target is raised while the corridor is too cold.",
+            "has_ac": "Only one room can have the air conditioner."
+          }
+        },
+        "reconfigure": {
+          "title": "Room",
+          "description": "Change the room entities.",
+          "data": {
+            "name": "Name",
+            "temperature_entity": "Room temperature",
+            "trv_entity": "Radiator thermostat",
+            "schedule_entity": "Schedule",
+            "sensor_select_entity": "Thermostat sensor mode",
+            "external_temperature_entity": "Thermostat external temperature",
+            "corridor_neighbor": "Borders the corridor",
+            "has_ac": "Air conditioner is in this room"
+          },
+          "data_description": {
+            "temperature_entity": "Pushed to the thermostat as its external temperature.",
+            "trv_entity": "Climate entity of the radiator thermostat.",
+            "schedule_entity": "Schedule helper whose blocks carry preset comfort, sleep or eco. Outside blocks the room is in eco.",
+            "sensor_select_entity": "Select with options internal/external. Empty: taken from the thermostat id, climate.ts_living gives select.ts_living_sensor.",
+            "external_temperature_entity": "Number that receives the room temperature. Empty: climate.ts_living gives number.ts_living_external_temperature_input.",
+            "corridor_neighbor": "The target is raised while the corridor is too cold.",
+            "has_ac": "Only one room can have the air conditioner."
+          }
+        }
+      },
+      "error": {
+        "multiple_ac": "Another room already has the air conditioner.",
+        "no_ac_entity": "No air conditioner is selected in the integration settings."
+      },
+      "abort": {
+        "reconfigure_successful": "Room updated."
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "room": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "comfort": "Comfort",
+              "eco": "Eco",
+              "sleep": "Sleep",
+              "away": "Away"
+            }
+          },
+          "source": {
+            "name": "Target source",
+            "state": {
+              "schedule": "Schedule",
+              "override": "Manual",
+              "away": "Away",
+              "off": "Off"
+            }
+          },
+          "corridor_raise": {
+            "name": "Corridor raise"
+          },
+          "override": {
+            "name": "Manual override"
+          },
+          "room_temperature": {
+            "name": "Room sensor temperature"
+          },
+          "trv_temperature": {
+            "name": "Thermostat sensor temperature"
+          },
+          "trv_weight": {
+            "name": "Thermostat sensor weight"
+          },
+          "trv_target": {
+            "name": "Thermostat target"
+          }
+        }
+      }
+    },
+    "number": {
+      "heat_comfort": {
+        "name": "Comfort heating"
+      },
+      "heat_eco": {
+        "name": "Eco heating"
+      },
+      "heat_sleep": {
+        "name": "Sleep heating"
+      },
+      "heat_away": {
+        "name": "Away heating"
+      },
+      "cool_comfort": {
+        "name": "Comfort cooling"
+      },
+      "cool_eco": {
+        "name": "Eco cooling"
+      },
+      "cool_sleep": {
+        "name": "Sleep cooling"
+      },
+      "corridor_min_comfort": {
+        "name": "Corridor minimum comfort"
+      },
+      "corridor_min_sleep": {
+        "name": "Corridor minimum sleep"
+      },
+      "corridor_raise": {
+        "name": "Corridor raise"
+      },
+      "corridor_cap": {
+        "name": "Corridor raise cap"
+      },
+      "winter_below": {
+        "name": "Winter below"
+      },
+      "summer_above": {
+        "name": "Summer above"
+      },
+      "shoulder_min": {
+        "name": "Shoulder season minimum"
+      },
+      "ac_heat_min_outdoor": {
+        "name": "AC heating minimum outdoor"
+      },
+      "ac_cool_min_outdoor": {
+        "name": "AC cooling minimum outdoor"
+      },
+      "ac_hysteresis": {
+        "name": "AC hysteresis"
+      },
+      "ac_min_on": {
+        "name": "AC minimum on time"
+      },
+      "ac_min_off": {
+        "name": "AC minimum off time"
+      },
+      "boiler_lag": {
+        "name": "Boiler room lag"
+      },
+      "boiler_lag_time": {
+        "name": "Boiler lag time"
+      },
+      "trv_weight": {
+        "name": "TRV sensor weight"
+      },
+      "corridor_hysteresis": {
+        "name": "Corridor hysteresis"
+      },
+      "season_hysteresis": {
+        "name": "Season hysteresis"
+      },
+      "season_min_hold": {
+        "name": "Season minimum hold"
+      },
+      "boiler_min": {
+        "name": "Boiler coolant minimum"
+      },
+      "boiler_max": {
+        "name": "Boiler coolant maximum"
+      },
+      "boiler_change_interval": {
+        "name": "Boiler setpoint change interval"
+      },
+      "room_ok_margin": {
+        "name": "Room warm margin"
+      },
+      "trv_deadband": {
+        "name": "TRV target deadband"
+      },
+      "trv_offset_interval": {
+        "name": "TRV offset recompute interval"
+      },
+      "external_push_interval": {
+        "name": "External temperature push interval"
+      },
+      "outdoor_window": {
+        "name": "Outdoor average window"
+      },
+      "outdoor_sample_interval": {
+        "name": "Outdoor sample interval"
+      },
+      "outdoor_min_samples": {
+        "name": "Outdoor minimum samples"
+      },
+      "update_interval": {
+        "name": "Control cycle interval"
+      },
+      "boiler_curve_1_outdoor": {
+        "name": "Curve step 1: outdoor below"
+      },
+      "boiler_curve_1_coolant": {
+        "name": "Curve step 1: coolant"
+      },
+      "boiler_curve_2_outdoor": {
+        "name": "Curve step 2: outdoor below"
+      },
+      "boiler_curve_2_coolant": {
+        "name": "Curve step 2: coolant"
+      },
+      "boiler_curve_3_outdoor": {
+        "name": "Curve step 3: outdoor below"
+      },
+      "boiler_curve_3_coolant": {
+        "name": "Curve step 3: coolant"
+      }
+    },
+    "date": {
+      "spring_start": {
+        "name": "Spring shoulder start"
+      },
+      "spring_end": {
+        "name": "Spring shoulder end"
+      },
+      "autumn_start": {
+        "name": "Autumn shoulder start"
+      },
+      "autumn_end": {
+        "name": "Autumn shoulder end"
+      }
+    },
+    "select": {
+      "season_mode": {
+        "name": "Season mode",
+        "state": {
+          "auto": "Auto",
+          "winter": "Winter",
+          "shoulder": "Shoulder",
+          "summer": "Summer",
+          "off": "Off"
+        }
+      }
+    },
+    "switch": {
+      "auto": {
+        "name": "Automatic control"
+      },
+      "ac_heat_enabled": {
+        "name": "AC heating"
+      },
+      "ac_ban": {
+        "name": "AC ban"
+      },
+      "boiler_ban": {
+        "name": "Boiler ban"
+      }
+    },
+    "sensor": {
+      "season": {
+        "name": "Season",
+        "state": {
+          "winter": "Winter",
+          "shoulder": "Shoulder",
+          "summer": "Summer",
+          "neutral": "Neutral"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "manual_season": "Set manually",
+              "no_outdoor_data": "No outdoor data",
+              "shoulder_window": "Shoulder window",
+              "below_winter": "Below winter threshold",
+              "above_summer": "Above summer threshold",
+              "between": "Between thresholds",
+              "season_hold": "Minimum hold time"
+            }
+          }
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "outdoor_average": {
+        "name": "Outdoor 24 h average"
+      },
+      "boiler_setpoint": {
+        "name": "Boiler setpoint"
+      },
+      "boiler_reason": {
+        "name": "Boiler reason",
+        "state": {
+          "gas_alarm": "Gas alarm",
+          "boiler_ban": "Boiler ban",
+          "not_winter": "Not winter",
+          "weather_curve": "Weather curve",
+          "weather_curve_boost": "Weather curve with boost",
+          "rate_limit": "Change rate limit"
+        }
+      },
+      "ac_reason": {
+        "name": "AC reason",
+        "state": {
+          "ac_ban": "AC ban",
+          "ac_heat_disabled": "AC heating disabled",
+          "ac_season": "Not the AC season",
+          "ac_outdoor_cold": "Too cold outside",
+          "ac_no_outdoor": "No outdoor data",
+          "ac_boiler_on": "Boiler is heating",
+          "ac_away": "Nobody home",
+          "ac_no_room_temp": "No room temperature",
+          "ac_reached": "Target reached",
+          "ac_needed": "Running",
+          "ac_hold": "Minimum run time",
+          "ac_override": "Manual"
+        }
+      }
+    },
+    "binary_sensor": {
+      "heat_demand": {
+        "name": "Heat demand"
+      },
+      "ac_blocked": {
+        "name": "AC blocked"
+      }
+    },
+    "button": {
+      "reset_override": {
+        "name": "Reset override"
+      }
+    }
+  },
+  "exceptions": {
+    "hvac_mode_automatic": {
+      "message": "The mode follows the season and cannot be changed by hand."
+    },
+    "room_inactive": {
+      "message": "The room is not heated or cooled right now."
+    },
+    "preset_unavailable": {
+      "message": "Preset {preset} has no temperature in the current mode."
+    }
+  }
+}

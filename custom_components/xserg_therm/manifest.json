@@ -1,0 +1,16 @@
+{
+    "domain": "xserg_therm",
+    "name": "Xserg Therm",
+    "after_dependencies": ["mqtt"],
+    "categories": ["climate"],
+    "codeowners": ["@xsergos"],
+    "config_flow": true,
+    "dependencies": [],
+    "documentation": "https://github.com/xsergos/ha-xserg-therm",
+    "integration_type": "service",
+    "iot_class": "calculated",
+    "issue_tracker": "https://github.com/xsergos/ha-xserg-therm/issues",
+    "requirements": [],
+    "single_config_entry": true,
+    "version": "0.0.1"
+}
