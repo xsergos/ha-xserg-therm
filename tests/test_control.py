@@ -363,7 +363,10 @@ def _weighted_storage(hass_storage: dict[str, Any], weight: float) -> None:
         "version": 1,
         "minor_version": 1,
         "key": STORAGE_KEY,
-        "data": {"rooms": {"living": {"trv_weight": weight}}},
+        "data": {
+            "settings": {"auto": True},
+            "rooms": {"living": {"trv_weight": weight}},
+        },
     }
 
 
@@ -538,3 +541,14 @@ async def test_cycle_interval_setting(hass: HomeAssistant, calls: list[Any]) -> 
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.update_interval == timedelta(seconds=120)
+
+
+@pytest.mark.fresh_install
+async def test_fresh_install_starts_in_observation_mode(
+    hass: HomeAssistant, calls: list[Any]
+) -> None:
+    await setup_entry(hass, make_entry())
+
+    assert calls == []
+    switch = entity_id(hass, "switch", f"{ENTRY_ID}_auto")
+    assert hass.states.get(switch).state == "off"

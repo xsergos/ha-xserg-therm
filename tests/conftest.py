@@ -57,3 +57,22 @@ collect_ignore = (
         if path.name != "test_core.py"
     ]
 )
+
+
+if _HA_PLUGIN_ACTIVE:
+
+    @pytest.fixture(autouse=True)
+    def auto_control_on(request: pytest.FixtureRequest) -> None:
+        if "fresh_install" in request.keywords:
+            return
+        storage = request.getfixturevalue("hass_storage")
+        key = "xserg_therm.xserg_entry"
+        storage.setdefault(
+            key,
+            {
+                "version": 1,
+                "minor_version": 1,
+                "key": key,
+                "data": {"settings": {"auto": True}},
+            },
+        )

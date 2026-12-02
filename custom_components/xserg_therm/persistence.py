@@ -73,7 +73,7 @@ def default_settings() -> dict[str, Any]:
         )
     }
     return {
-        "auto": True,
+        "auto": False,
         "season_mode": base.season_mode.value,
         "winter_below": base.winter_below,
         "summer_above": base.summer_above,
