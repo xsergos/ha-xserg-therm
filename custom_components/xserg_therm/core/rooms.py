@@ -78,10 +78,15 @@ def trv_setpoint(
         return None, None
     if config.trv_weight <= 0:
         return heat_target, None
-    offset = 0.0
-    if trv_temperature is not None and temperature is not None:
-        offset = trv_temperature - temperature
-    raw = clamp(heat_target + offset, low, high)
+    if trv_temperature is None or temperature is None:
+        if stored is None:
+            return snap(clamp(heat_target, low, high), low, high, step), None
+        if abs(stored.base - heat_target) <= 1e-9:
+            return stored.target, stored
+        offset = stored.target - stored.base
+        target = snap(clamp(heat_target + offset, low, high), low, high, step)
+        return target, TrvTarget(target, heat_target, now)
+    raw = clamp(heat_target + trv_temperature - temperature, low, high)
     target = snap(raw, low, high, step)
     if stored is None or abs(stored.base - heat_target) > 1e-9:
         return target, TrvTarget(target, heat_target, now)

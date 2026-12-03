@@ -753,6 +753,26 @@ class TestTrvWeight:
         assert target == 22.0
         assert kept == TrvTarget(22.0, 22.0, WINTER_DAY)
 
+    def test_missing_reading_keeps_stored(self):
+        stored = TrvTarget(21.0, 22.0, WINTER_DAY - timedelta(hours=1))
+        target, kept = trv_setpoint(
+            CONFIG.settings, HALF, 22.0, None, 21.6, stored, WINTER_DAY, *LIMITS
+        )
+        assert target == 21.0
+        assert kept is stored
+
+        target, kept = trv_setpoint(
+            CONFIG.settings, HALF, 24.0, None, 21.6, stored, WINTER_DAY, *LIMITS
+        )
+        assert target == 23.0
+        assert kept == TrvTarget(23.0, 24.0, WINTER_DAY)
+
+        target, kept = trv_setpoint(
+            CONFIG.settings, HALF, 22.0, None, 21.6, None, WINTER_DAY, *LIMITS
+        )
+        assert target == 22.0
+        assert kept is None
+
     def test_base_change_immediate(self):
         stored = TrvTarget(19.0, 20.0, WINTER_DAY - timedelta(minutes=1))
         target, kept = trv_setpoint(
