@@ -15,6 +15,7 @@ from .models import (
     RoomDecision,
     Season,
     Settings,
+    StepTiming,
 )
 
 
@@ -58,6 +59,67 @@ def _due(since: datetime | None, delay: timedelta) -> datetime | None:
     return None if since is None else since + delay
 
 
+def _wait_below(
+    temperature: float, trend: float, threshold: float, horizon: float
+) -> float | None:
+    if temperature + trend * horizon <= threshold:
+        return 0.0
+    if trend >= 0:
+        return None
+    return (threshold - temperature) / trend - horizon
+
+
+def _wait_above(
+    temperature: float, trend: float, threshold: float, horizon: float
+) -> float | None:
+    if temperature + trend * horizon >= threshold:
+        return 0.0
+    if trend <= 0:
+        return None
+    return (threshold - temperature) / trend - horizon
+
+
+def _trend_plan(
+    settings: Settings,
+    known: Mapping[str, tuple[float, float, float | None]],
+    base: float,
+    boost: int,
+    floor: int,
+    regulate: bool,
+) -> tuple[int, float | None]:
+    horizon = settings.boiler_horizon.total_seconds() / 3600
+    trended = [
+        (temperature, target, trend)
+        for temperature, target, trend in known.values()
+        if trend is not None
+    ]
+    up: float | None = None
+    off = regulate and boost == floor
+    if off or base + settings.boiler_step * (boost + 1) <= settings.boiler_max:
+        margin = 0.0 if off else settings.boiler_lag
+        waits = [
+            wait
+            for temperature, target, trend in trended
+            if (wait := _wait_below(temperature, trend, target - margin, horizon))
+            is not None
+        ]
+        up = min(waits, default=None)
+    down: float | None = None
+    if boost > floor and trended and len(trended) == len(known):
+        margin = settings.room_warm_margin if regulate else -settings.room_ok_margin
+        waits = [
+            _wait_above(temperature, trend, target + margin, horizon)
+            for temperature, target, trend in trended
+        ]
+        if all(wait is not None for wait in waits):
+            down = max(wait for wait in waits if wait is not None)
+    if up is not None and (down is None or up <= down):
+        return 1, up
+    if down is not None:
+        return -1, down
+    return 0, None
+
+
 def evaluate_boiler(
     settings: Settings,
     season: Season,
@@ -73,6 +135,7 @@ def evaluate_boiler(
     lag_since: datetime | None,
     ok_since: datetime | None,
     force: bool = False,
+    trends: Mapping[str, float | None] | None = None,
 ) -> BoilerResult:
     off_reason: Reason | None = None
     if gas_alarm:
@@ -111,6 +174,13 @@ def evaluate_boiler(
     regulate = settings.regulation is Regulation.BOILER
     floor = _floor(settings, base) if regulate else 0
     boost = max(boost, floor)
+    by_trend = settings.step_timing is StepTiming.TREND
+    trends = trends or {}
+    forecast = {
+        room_id: (temperature, target, trends.get(room_id))
+        for room_id, (temperature, target) in known.items()
+    }
+    ready_at = _due(setpoint_since, settings.boiler_change_interval)
     lagging = any(decision.lagging for decision in heated.values())
     if regulate:
         settled = bool(known) and all(
@@ -124,7 +194,14 @@ def evaluate_boiler(
         )
     cold = any(temperature < target for temperature, target in known.values())
 
-    if regulate and boost == floor and cold:
+    if by_trend:
+        lag_since = None
+        ok_since = None
+        direction, wait = _trend_plan(settings, forecast, base, boost, floor, regulate)
+        ready = ready_at is None or now >= ready_at
+        if direction and (force or (wait == 0 and ready)):
+            boost += direction
+    elif regulate and boost == floor and cold:
         lag_since = now if lagging else None
         ok_since = None
         boost += 1
@@ -177,6 +254,11 @@ def evaluate_boiler(
     next_level: float | None = None
     if reason is Reason.RATE_LIMIT:
         next_at, next_level = now, wanted
+    elif by_trend:
+        direction, wait = _trend_plan(settings, forecast, base, boost, floor, regulate)
+        if direction and wait is not None:
+            next_at = now + timedelta(hours=wait)
+            next_level = _level(settings, base, boost + direction, floor, regulate)
     elif lagging and base + settings.boiler_step * (boost + 1) <= settings.boiler_max:
         next_at = _due(lag_since, settings.boiler_lag_time)
         next_level = _level(settings, base, boost + 1, floor, regulate)
@@ -193,7 +275,7 @@ def evaluate_boiler(
             desired,
             reason,
             next_at,
-            next_level is not None,
+            next_at is not None and next_level is not None,
             next_level,
         ),
         base,

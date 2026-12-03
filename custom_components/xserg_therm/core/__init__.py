@@ -29,6 +29,7 @@ from .models import (
     SeasonMode,
     Settings,
     Snapshot,
+    StepTiming,
     TargetSource,
     TrvTarget,
 )
@@ -39,6 +40,7 @@ from .rooms import (
     trv_setpoint,
 )
 from .season import evaluate_season
+from .trend import slope, update_history
 
 __all__ = [
     "AcDecision",
@@ -64,6 +66,7 @@ __all__ = [
     "SeasonMode",
     "Settings",
     "Snapshot",
+    "StepTiming",
     "TargetSource",
     "TrvTarget",
     "clamp",
@@ -121,6 +124,15 @@ def decide(config: Config, snapshot: Snapshot, state: ControllerState) -> Decisi
     )
     events.extend(room_events)
     temperatures = {room_id: room.temperature for room_id, room in rooms.items()}
+    history = update_history(
+        state.room_history, temperatures, now, settings.trend_window
+    )
+    trends = {
+        room_id: slope(history[room_id], settings.trend_window) for room_id in rooms
+    }
+    rooms = {
+        room_id: replace(room, trend=trends[room_id]) for room_id, room in rooms.items()
+    }
 
     boiler = evaluate_boiler(
         settings,
@@ -137,6 +149,7 @@ def decide(config: Config, snapshot: Snapshot, state: ControllerState) -> Decisi
         state.lag_since,
         state.ok_since,
         snapshot.force_boiler_step,
+        trends,
     )
     events.extend(boiler.events)
 
@@ -177,6 +190,7 @@ def decide(config: Config, snapshot: Snapshot, state: ControllerState) -> Decisi
         lag_since=boiler.lag_since,
         ok_since=boiler.ok_since,
         trv_targets=trv_targets,
+        room_history=history,
     )
     heat_demand = corridor_boost or any(room.lagging for room in rooms.values())
     return Decision(

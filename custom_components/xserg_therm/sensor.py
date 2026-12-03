@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import XsergThermConfigEntry, XsergThermCoordinator
 from .core import Reason, Season
-from .entity import XsergThermEntity
+from .entity import XsergThermEntity, XsergThermRoomEntity
 
 PARALLEL_UPDATES = 0
 
@@ -30,6 +30,7 @@ BOILER_REASONS = (
     Reason.ROOMS_WARM,
     Reason.RATE_LIMIT,
 )
+TREND_UNIT = "°C/h"
 AC_REASONS = tuple(reason for reason in Reason if reason.value.startswith("ac_"))
 
 
@@ -136,6 +137,11 @@ async def async_setup_entry(
     async_add_entities(
         XsergThermSensor(coordinator, description) for description in SENSORS
     )
+    for room_id in coordinator.rooms:
+        async_add_entities(
+            [XsergThermTrendSensor(coordinator, room_id)],
+            config_subentry_id=room_id,
+        )
 
 
 class XsergThermSensor(XsergThermEntity, SensorEntity):
@@ -157,3 +163,20 @@ class XsergThermSensor(XsergThermEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         attributes_fn = self.entity_description.attributes_fn
         return None if attributes_fn is None else attributes_fn(self.coordinator)
+
+
+class XsergThermTrendSensor(XsergThermRoomEntity, SensorEntity):
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = TREND_UNIT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: XsergThermCoordinator, room_id: str) -> None:
+        super().__init__(coordinator, room_id, "temperature_trend")
+
+    @property
+    def native_value(self) -> float | None:
+        data = self.coordinator.data
+        decision = None if data is None else data.rooms.get(self._room_id)
+        if decision is None or decision.trend is None:
+            return None
+        return round(decision.trend, 2)

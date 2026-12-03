@@ -17,6 +17,7 @@ from .core import (
     Season,
     SeasonMode,
     Settings,
+    StepTiming,
     TrvTarget,
 )
 
@@ -104,6 +105,9 @@ def default_settings() -> dict[str, Any]:
         "regulation": base.regulation.value,
         "boiler_lag": base.boiler_lag,
         "boiler_lag_time": _minutes(base.boiler_lag_time),
+        "step_timing": base.step_timing.value,
+        "boiler_horizon": _minutes(base.boiler_horizon),
+        "trend_window": _minutes(base.trend_window),
         "corridor_raise": base.corridor_raise,
         "corridor_cap": base.corridor_cap,
         "corridor_hysteresis": base.corridor_hysteresis,
@@ -139,6 +143,10 @@ def merge_settings(stored: Mapping[str, Any] | None) -> dict[str, Any]:
         Regulation(values["regulation"])
     except ValueError:
         values["regulation"] = Settings().regulation.value
+    try:
+        StepTiming(values["step_timing"])
+    except ValueError:
+        values["step_timing"] = Settings().step_timing.value
     defaults = default_settings()
     for key in WINDOW_KEYS:
         if window_day(values[key]) is None:
@@ -208,6 +216,9 @@ def build_settings(values: Mapping[str, Any]) -> Settings:
         regulation=Regulation(values["regulation"]),
         boiler_lag=values["boiler_lag"],
         boiler_lag_time=timedelta(minutes=values["boiler_lag_time"]),
+        step_timing=StepTiming(values["step_timing"]),
+        boiler_horizon=timedelta(minutes=values["boiler_horizon"]),
+        trend_window=timedelta(minutes=values["trend_window"]),
         corridor_raise=values["corridor_raise"],
         corridor_cap=values["corridor_cap"],
         corridor_hysteresis=values["corridor_hysteresis"],
@@ -303,6 +314,14 @@ def _load_trv_targets(data: Any) -> dict[str, TrvTarget]:
     return targets
 
 
+def _load_history(data: Any) -> dict[str, tuple[tuple[datetime, float], ...]]:
+    if not isinstance(data, Mapping):
+        return {}
+    return {
+        str(room_id): tuple(load_samples(samples)) for room_id, samples in data.items()
+    }
+
+
 def dump_state(state: ControllerState) -> dict[str, Any]:
     return {
         "season": None if state.season is None else state.season.value,
@@ -328,6 +347,10 @@ def dump_state(state: ControllerState) -> dict[str, Any]:
                 "since": item.since.isoformat(),
             }
             for room_id, item in state.trv_targets.items()
+        },
+        "room_history": {
+            room_id: dump_samples(list(samples))
+            for room_id, samples in state.room_history.items()
         },
     }
 
@@ -373,6 +396,7 @@ def load_state(data: Any) -> ControllerState:
         lag_since=_load_datetime(data.get("lag_since")),
         ok_since=_load_datetime(data.get("ok_since")),
         trv_targets=_load_trv_targets(data.get("trv_targets")),
+        room_history=_load_history(data.get("room_history")),
     )
 
 

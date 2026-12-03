@@ -181,6 +181,9 @@ class XsergThermRoomClimate(XsergThermRoomEntity, ClimateEntity):
             "trv_temperature": coordinator.snapshot_trv_temperature(self._room_id),
             "trv_weight": round(coordinator.trv_weight(self._room_id) * 100),
             "trv_target": decision.trv_target,
+            "temperature_trend": (
+                None if decision.trend is None else round(decision.trend, 2)
+            ),
         }
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:

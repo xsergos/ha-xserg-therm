@@ -156,6 +156,9 @@
           },
           "trv_target": {
             "name": "Thermostat target"
+          },
+          "temperature_trend": {
+            "name": "Trend, °C/h"
           }
         }
       }
@@ -223,6 +226,12 @@
       },
       "boiler_lag_time": {
         "name": "Boiler lag time"
+      },
+      "boiler_horizon": {
+        "name": "Boiler forecast horizon"
+      },
+      "trend_window": {
+        "name": "Trend window"
       },
       "trv_weight": {
         "name": "TRV sensor weight"
@@ -331,6 +340,13 @@
           "trv": "By radiator valves",
           "boiler": "Boiler only"
         }
+      },
+      "step_timing": {
+        "name": "Boiler step timing",
+        "state": {
+          "fixed": "Fixed",
+          "trend": "By trend"
+        }
       }
     },
     "switch": {
@@ -420,6 +436,9 @@
           "ac_hold": "Minimum run time",
           "ac_override": "Manual"
         }
+      },
+      "temperature_trend": {
+        "name": "Temperature trend"
       }
     },
     "binary_sensor": {

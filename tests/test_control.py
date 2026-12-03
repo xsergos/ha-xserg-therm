@@ -45,16 +45,16 @@ async def test_entities_created(hass: HomeAssistant, calls: list[Any]) -> None:
         by_platform[item.domain] = by_platform.get(item.domain, 0) + 1
     assert by_platform == {
         "climate": 3,
-        "number": 35 + 5 * 3 + 3,
+        "number": 37 + 5 * 3 + 3,
         "date": 4,
-        "select": 3,
+        "select": 4,
         "switch": 4,
-        "sensor": 7,
+        "sensor": 7 + 3,
         "binary_sensor": 2,
         "button": 4,
     }
     room_entities = [item for item in entries if item.config_subentry_id == "living"]
-    assert len(room_entities) == 1 + 5 + 3 + 1
+    assert len(room_entities) == 1 + 5 + 3 + 1 + 1
 
     season = hass.states.get(entity_id(hass, "sensor", f"{ENTRY_ID}_season"))
     assert season.state == "winter"
@@ -665,6 +665,10 @@ async def test_boiler_regulation_opens_trvs(
 async def test_boiler_step_button(hass: HomeAssistant, calls: list[Any]) -> None:
     hass.states.async_set("sensor.th_bath_temperature", "17.5")
     await setup_entry(hass, make_entry())
+    timing = entity_id(hass, "select", f"{ENTRY_ID}_step_timing")
+    assert hass.states.get(timing).state == "trend"
+    await get_entity(hass, timing).async_select_option("fixed")
+    await hass.async_block_till_done()
     step = entity_id(hass, "button", f"{ENTRY_ID}_boiler_step")
     upcoming = entity_id(hass, "sensor", f"{ENTRY_ID}_boiler_next_step")
     assert hass.states.get(step).state != "unavailable"
@@ -675,3 +679,11 @@ async def test_boiler_step_button(hass: HomeAssistant, calls: list[Any]) -> None
     await hass.async_block_till_done()
     assert ("set_temperature", {"temperature": 60}) in calls_for(calls, BOILER)
     assert hass.states.get(upcoming).attributes["setpoint"] == 70
+
+
+async def test_room_trend_sensor(hass: HomeAssistant, calls: list[Any]) -> None:
+    await setup_entry(hass, make_entry())
+    trend = entity_id(hass, "sensor", "living_temperature_trend")
+    assert hass.states.get(trend).state == "unknown"
+    assert hass.states.get(trend).attributes["unit_of_measurement"] == "°C/h"
+    assert hass.states.get("climate.living").attributes["temperature_trend"] is None

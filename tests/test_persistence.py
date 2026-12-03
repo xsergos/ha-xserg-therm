@@ -112,6 +112,7 @@ def test_state_round_trip() -> None:
         lag_since=NOW,
         ok_since=None,
         trv_targets={"living": TrvTarget(21.0, 22.0, NOW)},
+        room_history={"living": ((NOW - timedelta(minutes=1), 21.5), (NOW, 21.6))},
     )
     stored = json.loads(json.dumps(dump_state(state)))
     assert load_state(stored) == state

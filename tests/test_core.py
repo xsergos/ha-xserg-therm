@@ -21,6 +21,7 @@ from xserg_therm_core import (
     SeasonMode,
     Settings,
     Snapshot,
+    StepTiming,
     TargetSource,
     TrvTarget,
     curve_setpoint,
@@ -38,7 +39,7 @@ HEAT = {Preset.COMFORT: 22.0, Preset.ECO: 20.0, Preset.SLEEP: 19.0, Preset.AWAY:
 COOL = {Preset.COMFORT: 24.0, Preset.ECO: 26.0, Preset.SLEEP: 25.0}
 
 CONFIG = Config(
-    settings=Settings(),
+    settings=Settings(step_timing=StepTiming.FIXED),
     rooms={
         "living": RoomConfig("living", HEAT, COOL, corridor_neighbor=True),
         "kitchen": RoomConfig(
@@ -1042,3 +1043,119 @@ class TestConfigurable:
     def test_coolant_minimum_setting(self):
         config = with_settings(boiler_min=50.0)
         assert curve_setpoint(config.settings, 5.0) == 50.0
+
+
+def trend_history(
+    end: dict[str, float], rate: dict[str, float] | None = None, minutes: int = 30
+) -> dict[str, tuple[tuple[datetime, float], ...]]:
+    rate = rate or {}
+    return {
+        room_id: tuple(
+            (
+                WINTER_DAY - timedelta(minutes=minutes - step),
+                value - rate.get(room_id, 0.0) * (minutes - step) / 60,
+            )
+            for step in range(minutes)
+        )
+        for room_id, value in end.items()
+    }
+
+
+TREND = with_settings(step_timing=StepTiming.TREND)
+TREND_BOILER = with_settings(step_timing=StepTiming.TREND, regulation=Regulation.BOILER)
+TEMPS = {"living": 21.6, "kitchen": 22.3, "bath": 23.8}
+
+
+class TestTrendTiming:
+    def ready_state(self, **changes) -> ControllerState:
+        return winter_state(
+            boiler_setpoint_since=WINTER_DAY - timedelta(hours=5), **changes
+        )
+
+    def test_flat_lagging_room_steps_now(self):
+        temps = {**TEMPS, "bath": 22.5}
+        state = self.ready_state(room_history=trend_history(temps))
+        decision = decide(TREND, snapshot(temps=temps), state)
+        assert decision.boiler.setpoint == 60
+        assert decision.boiler.reason is Reason.WEATHER_CURVE_BOOST
+        assert decision.rooms["bath"].trend == pytest.approx(0.0, abs=1e-6)
+        assert decision.boiler.next_at == WINTER_DAY + timedelta(minutes=30)
+
+    def test_warming_room_waits(self):
+        temps = {**TEMPS, "bath": 22.5}
+        history = trend_history(temps, {"bath": 1.2})
+        decision = decide(
+            TREND, snapshot(temps=temps), self.ready_state(room_history=history)
+        )
+        assert decision.boiler.setpoint == 50
+        assert decision.boiler.next_at is None
+        assert decision.rooms["bath"].trend == pytest.approx(1.2, abs=0.05)
+
+    def test_cooling_room_steps_ahead(self):
+        temps = {**TEMPS, "bath": 23.4}
+        history = trend_history(temps, {"bath": -0.6})
+        decision = decide(
+            TREND, snapshot(temps=temps), self.ready_state(room_history=history)
+        )
+        assert decision.boiler.setpoint == 60
+
+    def test_forecast_time_and_force(self):
+        temps = {**TEMPS, "bath": 23.6}
+        state = self.ready_state(room_history=trend_history(temps, {"bath": -0.4}))
+        waiting = decide(TREND, snapshot(temps=temps), state)
+        assert waiting.boiler.setpoint == 50
+        assert waiting.boiler.next_at == pytest.approx(
+            WINTER_DAY + timedelta(minutes=30), abs=timedelta(minutes=2)
+        )
+        assert waiting.boiler.next_setpoint == 60
+        forced = decide(
+            TREND,
+            replace(snapshot(temps=temps), force_boiler_step=True),
+            state,
+        )
+        assert forced.boiler.setpoint == 60
+
+    def test_no_trend_yet_no_step(self):
+        temps = {**TEMPS, "bath": 22.5}
+        decision = decide(TREND, snapshot(temps=temps), self.ready_state())
+        assert decision.boiler.setpoint == 50
+        assert decision.boiler.next_at is None
+        assert decision.rooms["bath"].trend is None
+        assert len(decision.state.room_history["bath"]) == 1
+
+    def test_pause_between_changes(self):
+        temps = {**TEMPS, "bath": 22.5}
+        state = winter_state(
+            boiler_setpoint_since=WINTER_DAY - timedelta(minutes=10),
+            room_history=trend_history(temps),
+        )
+        held = decide(TREND, snapshot(temps=temps), state)
+        assert held.boiler.setpoint == 50
+        assert held.boiler.next_at == WINTER_DAY + timedelta(minutes=20)
+
+    def test_boiler_regulation_steps_down_unless_cooling(self):
+        warm = {"living": 22.6, "kitchen": 19.6, "bath": 24.6}
+        flat = decide(
+            TREND_BOILER,
+            snapshot(temps=warm),
+            self.ready_state(room_history=trend_history(warm)),
+        )
+        assert (flat.boiler.setpoint, flat.boiler.reason) == (
+            40,
+            Reason.WEATHER_CURVE_CUT,
+        )
+        cooling = decide(
+            TREND_BOILER,
+            snapshot(temps=warm),
+            self.ready_state(room_history=trend_history(warm, {"living": -0.3})),
+        )
+        assert cooling.boiler.setpoint == 50
+
+    def test_history_trimmed_to_window(self):
+        old = {
+            "bath": ((WINTER_DAY - timedelta(hours=2), 20.0),),
+            "living": (),
+            "kitchen": (),
+        }
+        decision = decide(TREND, snapshot(), self.ready_state(room_history=old))
+        assert decision.state.room_history["bath"] == ((WINTER_DAY, 23.8),)

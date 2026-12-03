@@ -136,6 +136,8 @@ SETTING_NUMBERS: tuple[XsergThermNumberDescription, ...] = (
     _delta("room_warm_margin", 0.0, 3.0, 0.1),
     _delta("boiler_lag", 0.1, 5.0, 0.1),
     _minutes("boiler_lag_time", 5.0, 240.0, 5.0),
+    _minutes("boiler_horizon", 10.0, 240.0, 5.0),
+    _minutes("trend_window", 10.0, 120.0, 5.0),
     _delta("trv_deadband", 0.0, 3.0, 0.1),
     _minutes("trv_offset_interval", 0.0, 120.0, 1.0),
     _minutes("external_push_interval", 1.0, 60.0, 1.0),

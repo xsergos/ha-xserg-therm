@@ -40,6 +40,11 @@ class Regulation(StrEnum):
     BOILER = "boiler"
 
 
+class StepTiming(StrEnum):
+    FIXED = "fixed"
+    TREND = "trend"
+
+
 class TargetSource(StrEnum):
     SCHEDULE = "schedule"
     OVERRIDE = "override"
@@ -129,6 +134,9 @@ class Settings:
     )
     boiler_lag: float = 1.0
     boiler_lag_time: timedelta = timedelta(minutes=60)
+    step_timing: StepTiming = StepTiming.TREND
+    boiler_horizon: timedelta = timedelta(minutes=60)
+    trend_window: timedelta = timedelta(minutes=30)
     boiler_change_interval: timedelta = timedelta(minutes=30)
     room_ok_margin: float = 0.3
     room_warm_margin: float = 0.5
@@ -235,6 +243,9 @@ class ControllerState:
     lag_since: datetime | None = None
     ok_since: datetime | None = None
     trv_targets: Mapping[str, TrvTarget] = field(default_factory=dict)
+    room_history: Mapping[str, tuple[tuple[datetime, float], ...]] = field(
+        default_factory=dict
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,6 +265,7 @@ class RoomDecision:
     lagging: bool
     temperature: float | None = None
     trv_target: float | None = None
+    trend: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
