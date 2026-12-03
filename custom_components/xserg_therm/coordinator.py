@@ -236,7 +236,7 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
         self._manual_ac: tuple[AcMode, float | None] | None = None
         self._contexts: deque[str] = deque(maxlen=64)
         self._expected: dict[tuple[str, str], Any] = {}
-        self._external_pushed: dict[str, datetime] = {}
+        self._external_pushed: dict[str, tuple[datetime, float]] = {}
         self._lock = asyncio.Lock()
         self._trv_rooms = {room.trv: room.room_id for room in self.rooms.values()}
 
@@ -672,18 +672,22 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
             self._external_pushed.pop(room.room_id, None)
             return
         number = self.hass.states.get(room.external_temperature)
-        if temperature is None or not _available(number):
+        if temperature is None or number is None or number.state == STATE_UNAVAILABLE:
             return
         low = _as_float(number.attributes.get("min"))
         high = _as_float(number.attributes.get("max"))
         value = round(clamp(temperature, low, high), EXTERNAL_PRECISION)
         last = self._external_pushed.get(room.room_id)
+        current = _as_float(number.state)
+        if current is None and last is not None:
+            current = last[1]
         if (
-            _differs(_as_float(number.state), value)
+            _differs(current, value)
             or last is None
-            or now - last >= timedelta(minutes=self.settings["external_push_interval"])
+            or now - last[0]
+            >= timedelta(minutes=self.settings["external_push_interval"])
         ):
-            self._external_pushed[room.room_id] = now
+            self._external_pushed[room.room_id] = (now, value)
             await self._async_call(
                 "number",
                 "set_value",

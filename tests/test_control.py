@@ -611,3 +611,26 @@ async def test_manual_presets_without_schedule(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("climate.bath").attributes["preset_mode"] == "eco"
+
+
+async def test_external_push_when_number_unknown(
+    hass: HomeAssistant, calls: list[Any]
+) -> None:
+    hass.states.async_set(
+        "number.ts_bath_external_temperature_input",
+        "unknown",
+        {"min": 0, "max": 55, "step": 1},
+    )
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    bath = "number.ts_bath_external_temperature_input"
+    assert calls_for(calls, bath) == [("set_value", {"value": 23.8})]
+
+    calls.clear()
+    await entry.runtime_data.async_refresh()
+    assert calls_for(calls, bath) == []
+
+    hass.states.async_set("sensor.th_bath_temperature", "22.9")
+    await hass.async_block_till_done()
+    await entry.runtime_data.async_refresh()
+    assert calls_for(calls, bath) == [("set_value", {"value": 22.9})]
