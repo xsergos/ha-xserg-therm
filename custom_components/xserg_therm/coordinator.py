@@ -76,6 +76,7 @@ from .core import (
     Decision,
     EventKind,
     Preset,
+    Regulation,
     RoomConfig,
     RoomDecision,
     RoomInput,
@@ -394,6 +395,8 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
         expected = self._expected.get((new.entity_id, ATTR_TEMPERATURE))
         if expected is not None and not _differs(expected, new_target):
             return False
+        if self.config.settings.regulation is Regulation.BOILER:
+            return True
         self._manual_trvs[room_id] = new_target
         return True
 

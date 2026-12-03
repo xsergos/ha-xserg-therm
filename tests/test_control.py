@@ -650,3 +650,13 @@ async def test_boiler_regulation_opens_trvs(
     for trv in ("climate.ts_living", "climate.ts_kitchen", "climate.ts_bath"):
         assert ("set_temperature", {"temperature": 30.0}) in calls_for(calls, trv)
     assert hass.states.get("climate.living").attributes["trv_target"] == 30
+
+    calls.clear()
+    hass.states.async_set("climate.ts_kitchen", "heat", {"temperature": 22})
+    await hass.async_block_till_done()
+    kitchen = hass.states.get("climate.kitchen")
+    assert kitchen.attributes["override"] is False
+    assert kitchen.attributes["temperature"] == 20
+    assert calls_for(calls, "climate.ts_kitchen") == [
+        ("set_temperature", {"temperature": 30.0})
+    ]
