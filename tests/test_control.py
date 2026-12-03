@@ -45,9 +45,9 @@ async def test_entities_created(hass: HomeAssistant, calls: list[Any]) -> None:
         by_platform[item.domain] = by_platform.get(item.domain, 0) + 1
     assert by_platform == {
         "climate": 3,
-        "number": 34 + 5 * 3 + 3,
+        "number": 35 + 5 * 3 + 3,
         "date": 4,
-        "select": 2,
+        "select": 3,
         "switch": 4,
         "sensor": 6,
         "binary_sensor": 2,
@@ -634,3 +634,19 @@ async def test_external_push_when_number_unknown(
     await hass.async_block_till_done()
     await entry.runtime_data.async_refresh()
     assert calls_for(calls, bath) == [("set_value", {"value": 22.9})]
+
+
+async def test_boiler_regulation_opens_trvs(
+    hass: HomeAssistant, calls: list[Any]
+) -> None:
+    await setup_entry(hass, make_entry())
+    regulation = entity_id(hass, "select", f"{ENTRY_ID}_regulation")
+    assert hass.states.get(regulation).state == "trv"
+    calls.clear()
+
+    await get_entity(hass, regulation).async_select_option("boiler")
+    await hass.async_block_till_done()
+    assert hass.states.get(regulation).state == "boiler"
+    for trv in ("climate.ts_living", "climate.ts_kitchen", "climate.ts_bath"):
+        assert ("set_temperature", {"temperature": 30.0}) in calls_for(calls, trv)
+    assert hass.states.get("climate.living").attributes["trv_target"] == 30

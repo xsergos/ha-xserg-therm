@@ -248,6 +248,9 @@
       "room_ok_margin": {
         "name": "Room warm margin"
       },
+      "room_warm_margin": {
+        "name": "Room overshoot for boiler"
+      },
       "trv_deadband": {
         "name": "TRV target deadband"
       },
@@ -321,6 +324,13 @@
           "sleep": "Sleep",
           "away": "Away"
         }
+      },
+      "regulation": {
+        "name": "Regulation",
+        "state": {
+          "trv": "By radiator valves",
+          "boiler": "Boiler only"
+        }
       }
     },
     "switch": {
@@ -378,6 +388,8 @@
           "not_winter": "Not winter",
           "weather_curve": "Weather curve",
           "weather_curve_boost": "Weather curve with boost",
+          "weather_curve_cut": "Weather curve reduced",
+          "rooms_warm": "Rooms are warm",
           "rate_limit": "Change rate limit"
         }
       },

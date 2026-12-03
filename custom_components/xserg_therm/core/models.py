@@ -35,6 +35,11 @@ class AcMode(StrEnum):
     COOL = "cool"
 
 
+class Regulation(StrEnum):
+    TRV = "trv"
+    BOILER = "boiler"
+
+
 class TargetSource(StrEnum):
     SCHEDULE = "schedule"
     OVERRIDE = "override"
@@ -55,6 +60,8 @@ class Reason(StrEnum):
     NOT_WINTER = "not_winter"
     WEATHER_CURVE = "weather_curve"
     WEATHER_CURVE_BOOST = "weather_curve_boost"
+    WEATHER_CURVE_CUT = "weather_curve_cut"
+    ROOMS_WARM = "rooms_warm"
     RATE_LIMIT = "rate_limit"
     AC_BAN = "ac_ban"
     AC_HEAT_DISABLED = "ac_heat_disabled"
@@ -124,6 +131,8 @@ class Settings:
     boiler_lag_time: timedelta = timedelta(minutes=60)
     boiler_change_interval: timedelta = timedelta(minutes=30)
     room_ok_margin: float = 0.3
+    room_warm_margin: float = 0.5
+    regulation: Regulation = Regulation.TRV
     corridor_raise: float = 1.0
     corridor_cap: float = 25.0
     corridor_hysteresis: float = 0.3

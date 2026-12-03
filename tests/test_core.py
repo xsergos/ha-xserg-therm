@@ -14,6 +14,7 @@ from xserg_therm_core import (
     Override,
     Preset,
     Reason,
+    Regulation,
     RoomConfig,
     RoomInput,
     Season,
@@ -463,6 +464,65 @@ class TestBoiler:
         )
         assert fresh.boiler.setpoint == 50
 
+    def test_boiler_regulation_steps_down_to_off_and_back(self):
+        config = with_settings(regulation=Regulation.BOILER)
+        warm = {"living": 22.6, "kitchen": 19.6, "bath": 24.6}
+        state = winter_state(boiler_setpoint_since=WINTER_DAY - timedelta(hours=5))
+        start = decide(config, snapshot(temps=warm), state)
+        assert (start.boiler.setpoint, start.state.ok_since) == (50, WINTER_DAY)
+
+        cut = decide(
+            config,
+            snapshot(now=WINTER_DAY + timedelta(minutes=60), temps=warm),
+            start.state,
+        )
+        assert (cut.boiler.setpoint, cut.boiler.reason) == (
+            40,
+            Reason.WEATHER_CURVE_CUT,
+        )
+
+        off_at = WINTER_DAY + timedelta(minutes=120)
+        off = decide(config, snapshot(now=off_at, temps=warm), cut.state)
+        assert not off.boiler.heating
+        assert off.boiler.reason is Reason.ROOMS_WARM
+        assert off.state.boiler_setpoint is None
+
+        cold = {"living": 21.9}
+        held = decide(
+            config,
+            snapshot(now=off_at + timedelta(minutes=5), temps=cold),
+            off.state,
+        )
+        assert not held.boiler.heating
+        assert held.boiler.reason is Reason.RATE_LIMIT
+
+        back = decide(
+            config,
+            snapshot(now=off_at + timedelta(minutes=30), temps=cold),
+            held.state,
+        )
+        assert back.boiler.heating
+        assert back.boiler.setpoint == 40
+
+    def test_boiler_regulation_holds_inside_band(self):
+        config = with_settings(regulation=Regulation.BOILER)
+        band = {"living": 22.2, "kitchen": 19.0, "bath": 24.0}
+        state = winter_state(boiler_setpoint_since=WINTER_DAY - timedelta(hours=5))
+        first = decide(config, snapshot(temps=band), state)
+        later = decide(
+            config,
+            snapshot(now=WINTER_DAY + timedelta(hours=3), temps=band),
+            first.state,
+        )
+        assert later.boiler.setpoint == 50
+        assert later.state.boiler_boost == 0
+
+    def test_trv_regulation_drops_negative_boost(self):
+        state = winter_state(boiler_boost=-1, boiler_setpoint=40)
+        decision = decide(CONFIG, snapshot(), state)
+        assert decision.boiler.setpoint == 50
+        assert decision.state.boiler_boost == 0
+
 
 SHOULDER_STATE = ControllerState(
     season=Season.SHOULDER, season_since=AUTUMN_DAY - timedelta(days=3)
@@ -772,6 +832,20 @@ class TestTrvWeight:
         )
         assert target == 22.0
         assert kept is None
+
+    @pytest.mark.parametrize(("high", "expected"), [(28.0, 28.0), (None, 30.0)])
+    def test_boiler_regulation_opens_trv(self, high, expected):
+        settings = replace(CONFIG.settings, regulation=Regulation.BOILER)
+        stored = TrvTarget(21.0, 22.0, WINTER_DAY - timedelta(hours=1))
+        for config in (HALF, CONFIG.rooms["bath"]):
+            target, kept = trv_setpoint(
+                settings, config, 22.0, 20.0, 21.6, stored, WINTER_DAY, 5.0, high, 0.5
+            )
+            assert (target, kept) == (expected, None)
+        assert trv_setpoint(settings, HALF, None, 20.0, 21.6, None, WINTER_DAY) == (
+            None,
+            None,
+        )
 
     def test_base_change_immediate(self):
         stored = TrvTarget(19.0, 20.0, WINTER_DAY - timedelta(minutes=1))

@@ -11,6 +11,7 @@ from .models import (
     EventKind,
     Override,
     Preset,
+    Regulation,
     RoomConfig,
     RoomDecision,
     RoomInput,
@@ -21,6 +22,7 @@ from .models import (
 )
 
 HEATING_SEASONS = frozenset({Season.WINTER, Season.SHOULDER})
+TRV_OPEN = 30.0
 
 
 def corridor_minimum(
@@ -76,6 +78,8 @@ def trv_setpoint(
 ) -> tuple[float | None, TrvTarget | None]:
     if heat_target is None:
         return None, None
+    if settings.regulation is Regulation.BOILER:
+        return (TRV_OPEN if high is None else high), None
     if config.trv_weight <= 0:
         return heat_target, None
     if trv_temperature is None or temperature is None:

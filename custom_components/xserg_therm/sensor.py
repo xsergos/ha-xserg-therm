@@ -26,6 +26,8 @@ BOILER_REASONS = (
     Reason.NOT_WINTER,
     Reason.WEATHER_CURVE,
     Reason.WEATHER_CURVE_BOOST,
+    Reason.WEATHER_CURVE_CUT,
+    Reason.ROOMS_WARM,
     Reason.RATE_LIMIT,
 )
 AC_REASONS = tuple(reason for reason in Reason if reason.value.startswith("ac_"))

@@ -13,6 +13,7 @@ from .core import (
     DateWindow,
     Override,
     Preset,
+    Regulation,
     Season,
     SeasonMode,
     Settings,
@@ -99,6 +100,8 @@ def default_settings() -> dict[str, Any]:
         "boiler_max": base.boiler_max,
         "boiler_change_interval": _minutes(base.boiler_change_interval),
         "room_ok_margin": base.room_ok_margin,
+        "room_warm_margin": base.room_warm_margin,
+        "regulation": base.regulation.value,
         "boiler_lag": base.boiler_lag,
         "boiler_lag_time": _minutes(base.boiler_lag_time),
         "corridor_raise": base.corridor_raise,
@@ -132,6 +135,10 @@ def merge_settings(stored: Mapping[str, Any] | None) -> dict[str, Any]:
         SeasonMode(values["season_mode"])
     except ValueError:
         values["season_mode"] = Settings().season_mode.value
+    try:
+        Regulation(values["regulation"])
+    except ValueError:
+        values["regulation"] = Settings().regulation.value
     defaults = default_settings()
     for key in WINDOW_KEYS:
         if window_day(values[key]) is None:
@@ -197,6 +204,8 @@ def build_settings(values: Mapping[str, Any]) -> Settings:
         ),
         boiler_change_interval=timedelta(minutes=values["boiler_change_interval"]),
         room_ok_margin=values["room_ok_margin"],
+        room_warm_margin=values["room_warm_margin"],
+        regulation=Regulation(values["regulation"]),
         boiler_lag=values["boiler_lag"],
         boiler_lag_time=timedelta(minutes=values["boiler_lag_time"]),
         corridor_raise=values["corridor_raise"],
