@@ -91,7 +91,12 @@ async def test_entities_created(hass: HomeAssistant, calls: list[Any]) -> None:
     assert kitchen.attributes["temperature"] == 20
     assert kitchen.attributes["preset_mode"] == "eco"
     assert kitchen.attributes["hvac_action"] == "idle"
-    assert hass.states.get("climate.bath").attributes["temperature"] == 19
+    assert living.attributes["hvac_action"] == "heating"
+    bath = hass.states.get("climate.bath")
+    assert bath.attributes["temperature"] == 19
+    assert bath.attributes["hvac_action"] == "idle"
+    reset = entity_id(hass, "button", "kitchen_reset_override")
+    assert hass.states.get(reset).state == "unavailable"
 
 
 async def test_winter_apply(hass: HomeAssistant, calls: list[Any]) -> None:
@@ -207,8 +212,10 @@ async def test_manual_trv_change_becomes_override(
 
     calls.clear()
     button = entity_id(hass, "button", "kitchen_reset_override")
+    assert hass.states.get(button).state != "unavailable"
     await get_entity(hass, button).async_press()
     await hass.async_block_till_done()
+    assert hass.states.get(button).state == "unavailable"
 
     kitchen = hass.states.get("climate.kitchen")
     assert kitchen.attributes["temperature"] == 20

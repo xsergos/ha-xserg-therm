@@ -91,7 +91,16 @@ class XsergThermRoomClimate(XsergThermRoomEntity, ClimateEntity):
             return (
                 HVACAction.COOLING if state.state == HVACMode.COOL else HVACAction.IDLE
             )
-        return None
+        decision = self._decision
+        if (
+            decision is None
+            or decision.temperature is None
+            or decision.heat_target is None
+        ):
+            return None
+        if decision.temperature < decision.heat_target:
+            return HVACAction.HEATING
+        return HVACAction.IDLE
 
     @property
     def native_current_temperature(self) -> float | None:

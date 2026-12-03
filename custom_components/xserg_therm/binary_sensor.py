@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-from homeassistant.components.binary_sensor import (
-    BinarySensorDeviceClass,
-    BinarySensorEntity,
-)
+from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -41,8 +38,6 @@ async def async_setup_entry(
 
 
 class XsergThermHeatDemandSensor(XsergThermEntity, BinarySensorEntity):
-    _attr_device_class = BinarySensorDeviceClass.HEAT
-
     def __init__(self, coordinator: XsergThermCoordinator) -> None:
         super().__init__(coordinator, "heat_demand")
 
