@@ -1115,6 +1115,17 @@ class TestTrendTiming:
         )
         assert forced.boiler.setpoint == 60
 
+    def test_near_flat_trend_never_crosses(self):
+        temps = {**TEMPS, "bath": 23.6}
+        history = trend_history(temps)
+        first, *rest = history["bath"]
+        history["bath"] = ((first[0], first[1] + 1e-13), *rest)
+        state = self.ready_state(room_history=history)
+        decision = decide(TREND, snapshot(temps=temps), state)
+        assert decision.rooms["bath"].trend < 0
+        assert decision.boiler.setpoint == 50
+        assert decision.boiler.next_at is None
+
     def test_no_trend_yet_no_step(self):
         temps = {**TEMPS, "bath": 22.5}
         decision = decide(TREND, snapshot(temps=temps), self.ready_state())

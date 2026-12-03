@@ -18,6 +18,8 @@ from .models import (
     StepTiming,
 )
 
+MAX_WAIT_HOURS = 24.0
+
 
 @dataclass(frozen=True, slots=True)
 class BoilerResult:
@@ -59,6 +61,10 @@ def _due(since: datetime | None, delay: timedelta) -> datetime | None:
     return None if since is None else since + delay
 
 
+def _within(wait: float) -> float | None:
+    return wait if wait <= MAX_WAIT_HOURS else None
+
+
 def _wait_below(
     temperature: float, trend: float, threshold: float, horizon: float
 ) -> float | None:
@@ -66,7 +72,7 @@ def _wait_below(
         return 0.0
     if trend >= 0:
         return None
-    return (threshold - temperature) / trend - horizon
+    return _within((threshold - temperature) / trend - horizon)
 
 
 def _wait_above(
@@ -76,7 +82,7 @@ def _wait_above(
         return 0.0
     if trend <= 0:
         return None
-    return (threshold - temperature) / trend - horizon
+    return _within((threshold - temperature) / trend - horizon)
 
 
 def _trend_plan(
