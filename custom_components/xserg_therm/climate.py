@@ -155,7 +155,17 @@ class XsergThermRoomClimate(XsergThermRoomEntity, ClimateEntity):
     @property
     def preset_mode(self) -> str | None:
         decision = self._decision
-        return None if decision is None else decision.preset.value
+        if decision is None:
+            return None
+        if decision.source is not TargetSource.OVERRIDE:
+            return decision.preset.value
+        target = self.native_target_temperature
+        kind = KIND_COOL if self.hvac_mode is HVACMode.COOL else KIND_HEAT
+        candidates = [decision.preset, *(p for p in Preset if p is not decision.preset)]
+        for preset in candidates:
+            if self.coordinator.room_preset(self._room_id, kind, preset) == target:
+                return preset.value
+        return None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

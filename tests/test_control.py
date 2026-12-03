@@ -260,6 +260,7 @@ async def test_virtual_climate_targets(hass: HomeAssistant, calls: list[Any]) ->
     state = hass.states.get("climate.living")
     assert state.attributes["temperature"] == 23
     assert state.attributes["override"] is True
+    assert state.attributes["preset_mode"] is None
     assert calls_for(calls, "climate.ts_living")[-1] == (
         "set_temperature",
         {"temperature": 23.0},
@@ -268,7 +269,9 @@ async def test_virtual_climate_targets(hass: HomeAssistant, calls: list[Any]) ->
     bath = get_entity(hass, "climate.bath")
     await bath.async_set_preset_mode("away")
     await hass.async_block_till_done()
-    assert hass.states.get("climate.bath").attributes["temperature"] == 16
+    bath_state = hass.states.get("climate.bath")
+    assert bath_state.attributes["temperature"] == 16
+    assert bath_state.attributes["preset_mode"] == "away"
 
     with pytest.raises(ServiceValidationError):
         await bath.async_set_hvac_mode("off")
