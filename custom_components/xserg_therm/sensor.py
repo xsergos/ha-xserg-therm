@@ -56,6 +56,13 @@ def _boiler_setpoint(coordinator: XsergThermCoordinator) -> int | None:
     return boiler.setpoint if boiler.heating else None
 
 
+def _boiler_next(coordinator: XsergThermCoordinator) -> dict[str, Any]:
+    boiler = coordinator.data.boiler
+    if boiler.next_at is None:
+        return {}
+    return {"heating": boiler.next_heating, "setpoint": boiler.next_setpoint}
+
+
 def _ac_reason(coordinator: XsergThermCoordinator) -> str | None:
     ac = coordinator.data.ac
     return None if ac is None else ac.reason.value
@@ -102,6 +109,13 @@ SENSORS: tuple[XsergThermSensorDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=[reason.value for reason in BOILER_REASONS],
         value_fn=lambda coordinator: coordinator.data.boiler.reason.value,
+    ),
+    XsergThermSensorDescription(
+        key="boiler_next_step",
+        translation_key="boiler_next_step",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda coordinator: coordinator.data.boiler.next_at,
+        attributes_fn=_boiler_next,
     ),
     XsergThermSensorDescription(
         key="ac_reason",

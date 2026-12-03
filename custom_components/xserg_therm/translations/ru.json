@@ -393,6 +393,17 @@
           "rate_limit": "Ограничение частоты смены"
         }
       },
+      "boiler_next_step": {
+        "name": "Следующий шаг котла",
+        "state_attributes": {
+          "heating": {
+            "name": "Котёл включён"
+          },
+          "setpoint": {
+            "name": "Уставка"
+          }
+        }
+      },
       "ac_reason": {
         "name": "Причина для кондиционера",
         "state": {
@@ -422,6 +433,9 @@
     "button": {
       "reset_override": {
         "name": "Сбросить ручную уставку"
+      },
+      "boiler_step": {
+        "name": "Шаг котла сейчас"
       }
     }
   },

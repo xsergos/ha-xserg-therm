@@ -235,6 +235,7 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
         self._manual_rooms: dict[str, float] = {}
         self._manual_trvs: dict[str, float] = {}
         self._manual_ac: tuple[AcMode, float | None] | None = None
+        self._force_boiler = False
         self._contexts: deque[str] = deque(maxlen=64)
         self._expected: dict[tuple[str, str], Any] = {}
         self._external_pushed: dict[str, tuple[datetime, float]] = {}
@@ -590,6 +591,7 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
             rooms=rooms,
             corridor=corridor,
             ac=ac,
+            force_boiler_step=self._force_boiler,
         )
 
     async def _async_update_data(self) -> Decision:
@@ -599,6 +601,7 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
             self._manual_rooms.clear()
             self._manual_trvs.clear()
             self._manual_ac = None
+            self._force_boiler = False
             decision = decide(self._cycle_config(), snapshot, self._state)
             self._state = decision.state
             self.snapshot = snapshot
@@ -852,6 +855,10 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
 
     async def async_set_room_target(self, room_id: str, target: float) -> None:
         self._manual_rooms[room_id] = target
+        await self.async_refresh()
+
+    async def async_force_boiler_step(self) -> None:
+        self._force_boiler = True
         await self.async_refresh()
 
     async def async_set_ac_target(self, mode: AcMode, target: float) -> None:

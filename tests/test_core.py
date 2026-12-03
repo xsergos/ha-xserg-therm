@@ -517,6 +517,61 @@ class TestBoiler:
         assert later.boiler.setpoint == 50
         assert later.state.boiler_boost == 0
 
+    def test_next_step_forecast_and_force(self):
+        cold = {"bath": 22.5}
+        state = winter_state(boiler_setpoint_since=WINTER_DAY - timedelta(hours=5))
+        start = decide(CONFIG, snapshot(temps=cold), state)
+        assert start.boiler.next_at == WINTER_DAY + timedelta(minutes=60)
+        assert (start.boiler.next_heating, start.boiler.next_setpoint) == (True, 60)
+
+        pressed = WINTER_DAY + timedelta(minutes=5)
+        forced = decide(
+            CONFIG,
+            replace(snapshot(now=pressed, temps=cold), force_boiler_step=True),
+            start.state,
+        )
+        assert forced.boiler.setpoint == 60
+        assert [e.kind for e in forced.events] == [EventKind.BOILER_SETPOINT_CHANGED]
+        assert forced.boiler.next_at == pressed + timedelta(minutes=60)
+        assert forced.boiler.next_setpoint == 70
+
+        band = {"living": 22.0, "kitchen": 20.0, "bath": 23.9}
+        idle = decide(CONFIG, snapshot(now=pressed, temps=band), state)
+        assert idle.boiler.next_at is None
+        same = decide(
+            CONFIG,
+            replace(snapshot(now=pressed, temps=band), force_boiler_step=True),
+            state,
+        )
+        assert same.boiler.setpoint == 50
+
+    def test_rate_limited_step_forecast_and_force(self):
+        state = winter_state(boiler_setpoint_since=WINTER_DAY - timedelta(minutes=10))
+        held = decide(CONFIG, snapshot(outdoor=-12), state)
+        assert held.boiler.next_at == WINTER_DAY + timedelta(minutes=20)
+        assert held.boiler.next_setpoint == 60
+        forced = decide(
+            CONFIG, replace(snapshot(outdoor=-12), force_boiler_step=True), state
+        )
+        assert (forced.boiler.setpoint, forced.boiler.reason) == (
+            60,
+            Reason.WEATHER_CURVE,
+        )
+
+    def test_boiler_regulation_forecasts_off(self):
+        config = with_settings(regulation=Regulation.BOILER)
+        warm = {"living": 22.6, "kitchen": 19.6, "bath": 24.6}
+        state = winter_state(
+            boiler_setpoint=40,
+            boiler_setpoint_since=WINTER_DAY - timedelta(hours=5),
+            boiler_boost=-1,
+            ok_since=WINTER_DAY - timedelta(minutes=10),
+        )
+        decision = decide(config, snapshot(temps=warm), state)
+        assert decision.boiler.next_at == WINTER_DAY + timedelta(minutes=50)
+        assert decision.boiler.next_heating is False
+        assert decision.boiler.next_setpoint is None
+
     def test_trv_regulation_drops_negative_boost(self):
         state = winter_state(boiler_boost=-1, boiler_setpoint=40)
         decision = decide(CONFIG, snapshot(), state)

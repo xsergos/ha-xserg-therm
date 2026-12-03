@@ -49,9 +49,9 @@ async def test_entities_created(hass: HomeAssistant, calls: list[Any]) -> None:
         "date": 4,
         "select": 3,
         "switch": 4,
-        "sensor": 6,
+        "sensor": 7,
         "binary_sensor": 2,
-        "button": 3,
+        "button": 4,
     }
     room_entities = [item for item in entries if item.config_subentry_id == "living"]
     assert len(room_entities) == 1 + 5 + 3 + 1
@@ -660,3 +660,18 @@ async def test_boiler_regulation_opens_trvs(
     assert calls_for(calls, "climate.ts_kitchen") == [
         ("set_temperature", {"temperature": 30.0})
     ]
+
+
+async def test_boiler_step_button(hass: HomeAssistant, calls: list[Any]) -> None:
+    hass.states.async_set("sensor.th_bath_temperature", "17.5")
+    await setup_entry(hass, make_entry())
+    step = entity_id(hass, "button", f"{ENTRY_ID}_boiler_step")
+    upcoming = entity_id(hass, "sensor", f"{ENTRY_ID}_boiler_next_step")
+    assert hass.states.get(step).state != "unavailable"
+    assert hass.states.get(upcoming).attributes["setpoint"] == 60
+    calls.clear()
+
+    await get_entity(hass, step).async_press()
+    await hass.async_block_till_done()
+    assert ("set_temperature", {"temperature": 60}) in calls_for(calls, BOILER)
+    assert hass.states.get(upcoming).attributes["setpoint"] == 70

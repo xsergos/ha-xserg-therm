@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .limits import snap
 from .models import (
@@ -46,6 +46,18 @@ def _floor(settings: Settings, base: float) -> int:
     return -math.floor((base - settings.boiler_min) / settings.boiler_step + 1e-9) - 1
 
 
+def _level(
+    settings: Settings, base: float, boost: int, floor: int, regulate: bool
+) -> float | None:
+    if regulate and boost == floor:
+        return None
+    return coolant(settings, base + settings.boiler_step * boost)
+
+
+def _due(since: datetime | None, delay: timedelta) -> datetime | None:
+    return None if since is None else since + delay
+
+
 def evaluate_boiler(
     settings: Settings,
     season: Season,
@@ -60,6 +72,7 @@ def evaluate_boiler(
     boost: int,
     lag_since: datetime | None,
     ok_since: datetime | None,
+    force: bool = False,
 ) -> BoilerResult:
     off_reason: Reason | None = None
     if gas_alarm:
@@ -119,33 +132,34 @@ def evaluate_boiler(
         ok_since = None
         lag_since = lag_since or now
         can_raise = base + settings.boiler_step * (boost + 1) <= settings.boiler_max
-        if now - lag_since >= settings.boiler_lag_time and can_raise:
+        if can_raise and (force or now - lag_since >= settings.boiler_lag_time):
             boost += 1
             lag_since = now
     elif settled:
         lag_since = None
         ok_since = ok_since or now
-        if boost > floor and now - ok_since >= settings.boiler_lag_time:
+        if boost > floor and (force or now - ok_since >= settings.boiler_lag_time):
             boost -= 1
             ok_since = now
     else:
         lag_since = None
         ok_since = None
 
-    desired: float | None = coolant(settings, base + settings.boiler_step * boost)
+    desired = _level(settings, base, boost, floor, regulate)
     if boost > 0:
         reason = Reason.WEATHER_CURVE_BOOST
     elif boost < 0:
         reason = Reason.WEATHER_CURVE_CUT
     else:
         reason = Reason.WEATHER_CURVE
-    if regulate and boost == floor:
-        desired = None
+    if desired is None:
         reason = Reason.ROOMS_WARM
+    wanted = desired
     events: tuple[Event, ...] = ()
     if (
         desired != setpoint
         and setpoint_since is not None
+        and not force
         and now - setpoint_since < settings.boiler_change_interval
     ):
         desired = setpoint
@@ -159,8 +173,29 @@ def evaluate_boiler(
         )
         setpoint_since = now
 
+    next_at: datetime | None = None
+    next_level: float | None = None
+    if reason is Reason.RATE_LIMIT:
+        next_at, next_level = now, wanted
+    elif lagging and base + settings.boiler_step * (boost + 1) <= settings.boiler_max:
+        next_at = _due(lag_since, settings.boiler_lag_time)
+        next_level = _level(settings, base, boost + 1, floor, regulate)
+    elif settled and boost > floor:
+        next_at = _due(ok_since, settings.boiler_lag_time)
+        next_level = _level(settings, base, boost - 1, floor, regulate)
+    limit = _due(setpoint_since, settings.boiler_change_interval)
+    if next_at is not None and limit is not None:
+        next_at = max(next_at, limit)
+
     return BoilerResult(
-        BoilerDecision(desired is not None, desired, reason),
+        BoilerDecision(
+            desired is not None,
+            desired,
+            reason,
+            next_at,
+            next_level is not None,
+            next_level,
+        ),
         base,
         desired,
         setpoint_since,

@@ -193,6 +193,7 @@ class Snapshot:
     rooms: tuple[RoomInput, ...] = ()
     corridor: CorridorInput | None = None
     ac: AcInput | None = None
+    force_boiler_step: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,6 +268,9 @@ class BoilerDecision:
     heating: bool
     setpoint: float | None
     reason: Reason
+    next_at: datetime | None = None
+    next_heating: bool = True
+    next_setpoint: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

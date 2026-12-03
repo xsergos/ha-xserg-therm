@@ -136,6 +136,7 @@ def decide(config: Config, snapshot: Snapshot, state: ControllerState) -> Decisi
         state.boiler_boost,
         state.lag_since,
         state.ok_since,
+        snapshot.force_boiler_step,
     )
     events.extend(boiler.events)
 

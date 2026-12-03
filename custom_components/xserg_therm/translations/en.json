@@ -393,6 +393,17 @@
           "rate_limit": "Change rate limit"
         }
       },
+      "boiler_next_step": {
+        "name": "Next boiler step",
+        "state_attributes": {
+          "heating": {
+            "name": "Boiler on"
+          },
+          "setpoint": {
+            "name": "Setpoint"
+          }
+        }
+      },
       "ac_reason": {
         "name": "AC reason",
         "state": {
@@ -422,6 +433,9 @@
     "button": {
       "reset_override": {
         "name": "Reset override"
+      },
+      "boiler_step": {
+        "name": "Boiler step now"
       }
     }
   },

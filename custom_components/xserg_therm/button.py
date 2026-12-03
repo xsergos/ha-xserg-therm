@@ -6,7 +6,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import XsergThermConfigEntry, XsergThermCoordinator
 from .core import TargetSource
-from .entity import XsergThermRoomEntity
+from .entity import XsergThermEntity, XsergThermRoomEntity
 
 PARALLEL_UPDATES = 0
 
@@ -17,6 +17,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
+    async_add_entities([XsergThermBoilerStepButton(coordinator)])
     for room_id in coordinator.rooms:
         async_add_entities(
             [XsergThermResetOverrideButton(coordinator, room_id)],
@@ -40,3 +41,18 @@ class XsergThermResetOverrideButton(XsergThermRoomEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_reset_override(self._room_id)
+
+
+class XsergThermBoilerStepButton(XsergThermEntity, ButtonEntity):
+    def __init__(self, coordinator: XsergThermCoordinator) -> None:
+        super().__init__(coordinator, "boiler_step")
+
+    @property
+    def available(self) -> bool:
+        data = self.coordinator.data
+        return (
+            super().available and data is not None and data.boiler.next_at is not None
+        )
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_force_boiler_step()
