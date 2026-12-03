@@ -312,6 +312,15 @@
           "summer": "Summer",
           "off": "Off"
         }
+      },
+      "all_rooms_preset": {
+        "name": "All rooms",
+        "state": {
+          "comfort": "Comfort",
+          "eco": "Eco",
+          "sleep": "Sleep",
+          "away": "Away"
+        }
       }
     },
     "switch": {

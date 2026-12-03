@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import XsergThermConfigEntry, XsergThermCoordinator
-from .core import SeasonMode
+from .core import Preset, SeasonMode
 from .entity import XsergThermEntity
 
 PARALLEL_UPDATES = 0
@@ -16,7 +16,13 @@ async def async_setup_entry(
     entry: XsergThermConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([XsergThermSeasonModeSelect(entry.runtime_data)])
+    coordinator = entry.runtime_data
+    async_add_entities(
+        [
+            XsergThermSeasonModeSelect(coordinator),
+            XsergThermAllRoomsPresetSelect(coordinator),
+        ]
+    )
 
 
 class XsergThermSeasonModeSelect(XsergThermEntity, SelectEntity):
@@ -31,4 +37,23 @@ class XsergThermSeasonModeSelect(XsergThermEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         await self.coordinator.async_set_setting(
             "season_mode", SeasonMode(option).value
+        )
+
+
+class XsergThermAllRoomsPresetSelect(XsergThermEntity, SelectEntity):
+    def __init__(self, coordinator: XsergThermCoordinator) -> None:
+        super().__init__(coordinator, "all_rooms_preset")
+        self._attr_options = [preset.value for preset in Preset]
+
+    @property
+    def current_option(self) -> str | None:
+        coordinator = self.coordinator
+        selected = {
+            coordinator.selected_preset(room_id) for room_id in coordinator.rooms
+        }
+        return selected.pop().value if len(selected) == 1 else None
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.async_select_presets(
+            list(self.coordinator.rooms), Preset(option)
         )

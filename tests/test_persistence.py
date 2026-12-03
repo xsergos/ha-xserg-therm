@@ -88,6 +88,9 @@ def test_room_presets_merge() -> None:
     )
     assert presets["trv_weight"] == 50.0
     assert merge_room_presets({"trv_weight": 150})["trv_weight"] == 0.0
+    assert presets["preset"] == "comfort"
+    assert merge_room_presets({"preset": "sleep"})["preset"] == "sleep"
+    assert merge_room_presets({"preset": "party"})["preset"] == "comfort"
     assert presets["heat"]["comfort"] == 23.0
     assert presets["heat"]["eco"] == 20.0
     assert presets["cool"] == {"comfort": 24.0, "eco": 26.0, "sleep": 25.0}

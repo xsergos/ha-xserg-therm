@@ -208,6 +208,9 @@ class XsergThermRoomClimate(XsergThermRoomEntity, ClimateEntity):
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         preset = Preset(preset_mode)
+        if self.coordinator.rooms[self._room_id].schedule is None:
+            await self.coordinator.async_select_presets([self._room_id], preset)
+            return
         kind = KIND_COOL if self.hvac_mode is HVACMode.COOL else KIND_HEAT
         target = self.coordinator.room_preset(self._room_id, kind, preset)
         if target is None:

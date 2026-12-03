@@ -312,6 +312,15 @@
           "summer": "Лето",
           "off": "Выключено"
         }
+      },
+      "all_rooms_preset": {
+        "name": "Все комнаты",
+        "state": {
+          "comfort": "Комфорт",
+          "eco": "Эко",
+          "sleep": "Сон",
+          "away": "Нет дома"
+        }
       }
     },
     "switch": {

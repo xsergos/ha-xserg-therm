@@ -46,6 +46,8 @@ RUNTIME_DEFAULTS: dict[str, float] = {
 KIND_HEAT = "heat"
 KIND_COOL = "cool"
 KIND_WEIGHT = "trv_weight"
+KIND_PRESET = "preset"
+DEFAULT_ROOM_PRESET = Preset.COMFORT
 
 
 def _minutes(value: timedelta) -> float:
@@ -214,6 +216,7 @@ def default_room_presets() -> dict[str, Any]:
         KIND_HEAT: {preset.value: value for preset, value in HEAT_DEFAULTS.items()},
         KIND_COOL: {preset.value: value for preset, value in COOL_DEFAULTS.items()},
         KIND_WEIGHT: 0.0,
+        KIND_PRESET: DEFAULT_ROOM_PRESET.value,
     }
 
 
@@ -224,6 +227,9 @@ def merge_room_presets(stored: Any) -> dict[str, Any]:
     weight = stored.get(KIND_WEIGHT)
     if _is_number(weight) and 0 <= weight <= 100:
         values[KIND_WEIGHT] = float(weight)
+    selected = stored.get(KIND_PRESET)
+    if selected in {preset.value for preset in Preset}:
+        values[KIND_PRESET] = selected
     for kind in (KIND_HEAT, KIND_COOL):
         presets = values[kind]
         stored_kind = stored.get(kind)

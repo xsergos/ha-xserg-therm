@@ -47,19 +47,23 @@ ROOMS = {
 }
 
 
-def room_data(room_id: str) -> dict[str, Any]:
+def room_data(room_id: str, schedule: bool = True) -> dict[str, Any]:
     name, neighbor, has_ac = ROOMS[room_id]
-    return {
+    data = {
         CONF_NAME: name,
         CONF_TEMPERATURE: f"sensor.th_{room_id}_temperature",
         CONF_TRV: f"climate.ts_{room_id}",
-        CONF_SCHEDULE: f"schedule.{room_id}",
         CONF_CORRIDOR_NEIGHBOR: neighbor,
         CONF_HAS_AC: has_ac,
     }
+    if schedule:
+        data[CONF_SCHEDULE] = f"schedule.{room_id}"
+    return data
 
 
-def make_entry(data: dict[str, Any] | None = None) -> MockConfigEntry:
+def make_entry(
+    data: dict[str, Any] | None = None, schedules: bool = True
+) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         entry_id=ENTRY_ID,
@@ -71,7 +75,7 @@ def make_entry(data: dict[str, Any] | None = None) -> MockConfigEntry:
                 "subentry_type": SUBENTRY_ROOM,
                 "title": ROOMS[room_id][0],
                 "unique_id": None,
-                "data": room_data(room_id),
+                "data": room_data(room_id, schedules),
             }
             for room_id in ROOMS
         ],

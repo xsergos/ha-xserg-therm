@@ -1,6 +1,6 @@
 [project]
 name = "ha-xserg-therm"
-version = "0.0.5"
+version = "0.0.6"
 description = "Home Assistant custom integration: multi-room climate controller"
 readme = "README.md"
 requires-python = ">=3.14"

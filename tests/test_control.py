@@ -47,7 +47,7 @@ async def test_entities_created(hass: HomeAssistant, calls: list[Any]) -> None:
         "climate": 3,
         "number": 34 + 5 * 3 + 3,
         "date": 4,
-        "select": 1,
+        "select": 2,
         "switch": 4,
         "sensor": 6,
         "binary_sensor": 2,
@@ -562,3 +562,52 @@ async def test_fresh_install_starts_in_observation_mode(
     assert calls == []
     switch = entity_id(hass, "switch", f"{ENTRY_ID}_auto")
     assert hass.states.get(switch).state == "off"
+
+
+async def test_manual_presets_without_schedule(
+    hass: HomeAssistant, calls: list[Any]
+) -> None:
+    entry = make_entry(schedules=False)
+    await setup_entry(hass, entry)
+    all_rooms = entity_id(hass, "select", f"{ENTRY_ID}_all_rooms_preset")
+    for room_id in ("living", "kitchen", "bath"):
+        state = hass.states.get(f"climate.{room_id}")
+        assert state.attributes["preset_mode"] == "comfort"
+        assert state.attributes["temperature"] == 22
+    assert hass.states.get(all_rooms).state == "comfort"
+
+    await get_entity(hass, "climate.kitchen").async_set_preset_mode("sleep")
+    await hass.async_block_till_done()
+    kitchen = hass.states.get("climate.kitchen")
+    assert kitchen.attributes["preset_mode"] == "sleep"
+    assert kitchen.attributes["temperature"] == 19
+    assert kitchen.attributes["override"] is False
+    assert hass.states.get(all_rooms).state == "unknown"
+
+    await get_entity(hass, "climate.living").async_set_temperature(temperature=23.5)
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.living").attributes["override"] is True
+
+    await get_entity(hass, all_rooms).async_select_option("eco")
+    await hass.async_block_till_done()
+    assert hass.states.get(all_rooms).state == "eco"
+    for room_id in ("living", "kitchen", "bath"):
+        state = hass.states.get(f"climate.{room_id}")
+        assert state.attributes["preset_mode"] == "eco"
+        assert state.attributes["temperature"] == 20
+        assert state.attributes["override"] is False
+
+    hass.states.async_set("input_boolean.global_away", "on")
+    await hass.async_block_till_done()
+    await get_entity(hass, all_rooms).coordinator.async_refresh()
+    assert hass.states.get("climate.living").attributes["preset_mode"] == "away"
+    assert hass.states.get("climate.living").attributes["temperature"] == 16
+
+    hass.states.async_set("input_boolean.global_away", "off")
+    await hass.async_block_till_done()
+    await get_entity(hass, all_rooms).coordinator.async_refresh()
+    assert hass.states.get("climate.living").attributes["preset_mode"] == "eco"
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.bath").attributes["preset_mode"] == "eco"

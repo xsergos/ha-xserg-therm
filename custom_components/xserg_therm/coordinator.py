@@ -4,7 +4,7 @@ import asyncio
 import logging
 import math
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -88,6 +88,7 @@ from .core import (
 from .persistence import (
     KIND_COOL,
     KIND_HEAT,
+    KIND_PRESET,
     KIND_WEIGHT,
     RUNTIME_DEFAULTS,
     add_sample,
@@ -506,7 +507,11 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
         return RoomInput(
             room_id=room.room_id,
             temperature=self._float_state(room.temperature),
-            schedule_preset=self._schedule_preset(room.schedule),
+            schedule_preset=(
+                self._schedule_preset(room.schedule)
+                if room.schedule
+                else self.selected_preset(room.room_id)
+            ),
             manual_target=self._manual_rooms.get(room.room_id),
             trv_temperature=self._trv_reading(room),
             manual_trv_target=self._manual_trvs.get(room.room_id),
@@ -814,6 +819,23 @@ class XsergThermCoordinator(DataUpdateCoordinator[Decision]):
 
     def room_preset(self, room_id: str, kind: str, preset: Preset) -> float | None:
         return self.room_presets.get(room_id, {}).get(kind, {}).get(preset.value)
+
+    def selected_preset(self, room_id: str) -> Preset:
+        return Preset(self.room_presets[room_id][KIND_PRESET])
+
+    async def async_select_presets(
+        self, room_ids: Iterable[str], preset: Preset
+    ) -> None:
+        overrides = dict(self._state.overrides)
+        for room_id in room_ids:
+            self.room_presets[room_id][KIND_PRESET] = preset.value
+            self._manual_rooms.pop(room_id, None)
+            self._manual_trvs.pop(room_id, None)
+            if overrides.pop(room_id, None) is not None:
+                self._fire(EventKind.OVERRIDE_ENDED, {"room": room_id})
+        self._state = replace(self._state, overrides=overrides)
+        await self.async_save()
+        await self.async_refresh()
 
     async def async_set_trv_weight(self, room_id: str, value: float) -> None:
         self.room_presets[room_id][KIND_WEIGHT] = value
