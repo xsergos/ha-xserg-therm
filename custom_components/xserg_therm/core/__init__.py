@@ -9,6 +9,7 @@ from .models import (
     AcDecision,
     AcInput,
     AcMode,
+    AwayBoiler,
     BoilerDecision,
     Config,
     ControllerState,
@@ -46,6 +47,7 @@ __all__ = [
     "AcDecision",
     "AcInput",
     "AcMode",
+    "AwayBoiler",
     "BoilerDecision",
     "Config",
     "ControllerState",
@@ -150,6 +152,7 @@ def decide(config: Config, snapshot: Snapshot, state: ControllerState) -> Decisi
         state.ok_since,
         snapshot.force_boiler_step,
         trends,
+        snapshot.away,
     )
     events.extend(boiler.events)
 

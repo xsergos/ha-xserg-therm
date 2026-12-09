@@ -28,6 +28,8 @@ BOILER_REASONS = (
     Reason.WEATHER_CURVE_BOOST,
     Reason.WEATHER_CURVE_CUT,
     Reason.ROOMS_WARM,
+    Reason.AWAY_OFF,
+    Reason.AWAY_FIXED,
     Reason.RATE_LIMIT,
 )
 TREND_UNIT = "°C/h"

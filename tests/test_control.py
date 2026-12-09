@@ -47,7 +47,7 @@ async def test_entities_created(hass: HomeAssistant, calls: list[Any]) -> None:
         "climate": 3,
         "number": 37 + 5 * 3 + 3,
         "date": 4,
-        "select": 4,
+        "select": 5,
         "switch": 4,
         "sensor": 7 + 3,
         "binary_sensor": 2,

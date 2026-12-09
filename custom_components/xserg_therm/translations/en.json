@@ -347,6 +347,17 @@
           "fixed": "Fixed",
           "trend": "By trend"
         }
+      },
+      "away_boiler": {
+        "name": "Boiler when away",
+        "state": {
+          "maintain": "Maintain temperature",
+          "off": "Off",
+          "40": "40 °C",
+          "50": "50 °C",
+          "60": "60 °C",
+          "70": "70 °C"
+        }
       }
     },
     "switch": {
@@ -406,6 +417,8 @@
           "weather_curve_boost": "Weather curve with boost",
           "weather_curve_cut": "Weather curve reduced",
           "rooms_warm": "Rooms are warm",
+          "away_off": "Away: boiler off",
+          "away_fixed": "Away: fixed setpoint",
           "rate_limit": "Change rate limit"
         }
       },

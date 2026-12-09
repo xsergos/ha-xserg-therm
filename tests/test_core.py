@@ -5,6 +5,7 @@ import pytest
 from xserg_therm_core import (
     AcInput,
     AcMode,
+    AwayBoiler,
     Config,
     ControllerState,
     CorridorConfig,
@@ -1170,3 +1171,50 @@ class TestTrendTiming:
         }
         decision = decide(TREND, snapshot(), self.ready_state(room_history=old))
         assert decision.state.room_history["bath"] == ((WINTER_DAY, 23.8),)
+
+
+class TestAwayBoiler:
+    def test_maintain_keeps_regulating(self):
+        decision = decide(CONFIG, snapshot(away=True), winter_state())
+        assert decision.boiler.reason is not Reason.AWAY_OFF
+        assert decision.boiler.reason is not Reason.AWAY_FIXED
+
+    def test_off_turns_boiler_off(self):
+        config = with_settings(away_boiler=AwayBoiler.OFF)
+        decision = decide(config, snapshot(away=True), winter_state())
+        assert decision.boiler.heating is False
+        assert decision.boiler.setpoint is None
+        assert decision.boiler.reason is Reason.AWAY_OFF
+        assert decision.boiler.next_at is None
+
+    @pytest.mark.parametrize(
+        ("mode", "expected"),
+        [
+            (AwayBoiler.COOLANT_40, 40),
+            (AwayBoiler.COOLANT_60, 60),
+            (AwayBoiler.COOLANT_70, 70),
+        ],
+    )
+    def test_fixed_setpoint_ignores_rate_limit(self, mode, expected):
+        config = with_settings(away_boiler=mode)
+        state = winter_state(boiler_setpoint_since=WINTER_DAY - timedelta(minutes=1))
+        decision = decide(config, snapshot(away=True), state)
+        assert decision.boiler.heating is True
+        assert decision.boiler.setpoint == expected
+        assert decision.boiler.reason is Reason.AWAY_FIXED
+        assert decision.state.boiler_setpoint == expected
+
+    def test_fixed_setpoint_clamped_to_maximum(self):
+        config = with_settings(away_boiler=AwayBoiler.COOLANT_70, boiler_max=60.0)
+        decision = decide(config, snapshot(away=True), winter_state())
+        assert decision.boiler.setpoint == 60
+
+    def test_home_ignores_away_mode(self):
+        config = with_settings(away_boiler=AwayBoiler.OFF)
+        decision = decide(config, snapshot(), winter_state())
+        assert decision.boiler.reason is not Reason.AWAY_OFF
+
+    def test_gas_alarm_wins(self):
+        config = with_settings(away_boiler=AwayBoiler.COOLANT_60)
+        decision = decide(config, snapshot(away=True, gas=True), winter_state())
+        assert decision.boiler.reason is Reason.GAS_ALARM

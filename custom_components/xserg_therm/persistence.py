@@ -8,6 +8,7 @@ from typing import Any
 
 from .core import (
     AcMode,
+    AwayBoiler,
     ControllerState,
     CorridorConfig,
     DateWindow,
@@ -103,6 +104,7 @@ def default_settings() -> dict[str, Any]:
         "room_ok_margin": base.room_ok_margin,
         "room_warm_margin": base.room_warm_margin,
         "regulation": base.regulation.value,
+        "away_boiler": base.away_boiler.value,
         "boiler_lag": base.boiler_lag,
         "boiler_lag_time": _minutes(base.boiler_lag_time),
         "step_timing": base.step_timing.value,
@@ -143,6 +145,10 @@ def merge_settings(stored: Mapping[str, Any] | None) -> dict[str, Any]:
         Regulation(values["regulation"])
     except ValueError:
         values["regulation"] = Settings().regulation.value
+    try:
+        AwayBoiler(values["away_boiler"])
+    except ValueError:
+        values["away_boiler"] = Settings().away_boiler.value
     try:
         StepTiming(values["step_timing"])
     except ValueError:
@@ -214,6 +220,7 @@ def build_settings(values: Mapping[str, Any]) -> Settings:
         room_ok_margin=values["room_ok_margin"],
         room_warm_margin=values["room_warm_margin"],
         regulation=Regulation(values["regulation"]),
+        away_boiler=AwayBoiler(values["away_boiler"]),
         boiler_lag=values["boiler_lag"],
         boiler_lag_time=timedelta(minutes=values["boiler_lag_time"]),
         step_timing=StepTiming(values["step_timing"]),

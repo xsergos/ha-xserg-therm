@@ -40,6 +40,15 @@ class Regulation(StrEnum):
     BOILER = "boiler"
 
 
+class AwayBoiler(StrEnum):
+    MAINTAIN = "maintain"
+    OFF = "off"
+    COOLANT_40 = "40"
+    COOLANT_50 = "50"
+    COOLANT_60 = "60"
+    COOLANT_70 = "70"
+
+
 class StepTiming(StrEnum):
     FIXED = "fixed"
     TREND = "trend"
@@ -67,6 +76,8 @@ class Reason(StrEnum):
     WEATHER_CURVE_BOOST = "weather_curve_boost"
     WEATHER_CURVE_CUT = "weather_curve_cut"
     ROOMS_WARM = "rooms_warm"
+    AWAY_OFF = "away_off"
+    AWAY_FIXED = "away_fixed"
     RATE_LIMIT = "rate_limit"
     AC_BAN = "ac_ban"
     AC_HEAT_DISABLED = "ac_heat_disabled"
@@ -141,6 +152,7 @@ class Settings:
     room_ok_margin: float = 0.3
     room_warm_margin: float = 0.5
     regulation: Regulation = Regulation.TRV
+    away_boiler: AwayBoiler = AwayBoiler.MAINTAIN
     corridor_raise: float = 1.0
     corridor_cap: float = 25.0
     corridor_hysteresis: float = 0.3

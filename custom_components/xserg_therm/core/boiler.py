@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 from .limits import snap
 from .models import (
+    AwayBoiler,
     BoilerDecision,
     Event,
     EventKind,
@@ -126,6 +127,46 @@ def _trend_plan(
     return 0, None
 
 
+def _away_result(
+    settings: Settings,
+    base: float | None,
+    setpoint: float | None,
+    setpoint_since: datetime | None,
+    now: datetime,
+) -> BoilerResult:
+    if settings.away_boiler is AwayBoiler.OFF:
+        return BoilerResult(
+            BoilerDecision(False, None, Reason.AWAY_OFF),
+            base,
+            setpoint,
+            setpoint_since,
+            0,
+            None,
+            None,
+            (),
+        )
+    desired = coolant(settings, float(settings.away_boiler.value))
+    events: tuple[Event, ...] = ()
+    if desired != setpoint:
+        events = (
+            Event(
+                EventKind.BOILER_SETPOINT_CHANGED,
+                {"from": setpoint, "to": desired, "boost": 0},
+            ),
+        )
+        setpoint_since = now
+    return BoilerResult(
+        BoilerDecision(True, desired, Reason.AWAY_FIXED),
+        base,
+        desired,
+        setpoint_since,
+        0,
+        None,
+        None,
+        events,
+    )
+
+
 def evaluate_boiler(
     settings: Settings,
     season: Season,
@@ -142,6 +183,7 @@ def evaluate_boiler(
     ok_since: datetime | None,
     force: bool = False,
     trends: Mapping[str, float | None] | None = None,
+    away: bool = False,
 ) -> BoilerResult:
     off_reason: Reason | None = None
     if gas_alarm:
@@ -161,6 +203,8 @@ def evaluate_boiler(
             None,
             (),
         )
+    if away and settings.away_boiler is not AwayBoiler.MAINTAIN:
+        return _away_result(settings, base, setpoint, setpoint_since, now)
 
     if outdoor is not None:
         base = curve_setpoint(settings, outdoor)
