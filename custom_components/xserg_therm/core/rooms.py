@@ -23,6 +23,7 @@ from .models import (
 
 HEATING_SEASONS = frozenset({Season.WINTER, Season.SHOULDER})
 TRV_OPEN = 30.0
+SAME_TARGET = 0.05
 
 
 def corridor_minimum(
@@ -110,6 +111,21 @@ def _manual_target(room: RoomInput, stored: TrvTarget | None) -> float | None:
     return room.manual_trv_target - offset
 
 
+def _scheduled_target(
+    settings: Settings,
+    config: RoomConfig,
+    preset: Preset,
+    corridor_boost: bool,
+    away: bool,
+) -> tuple[float, float]:
+    target = config.presets[preset]
+    if corridor_boost and config.corridor_neighbor and not away:
+        raised = min(target + settings.corridor_raise, settings.corridor_cap)
+        raise_by = max(raised - target, 0.0)
+        return max(target, raised), raise_by
+    return target, 0.0
+
+
 def _base_preset(room: RoomInput, away: bool) -> Preset:
     if away:
         return Preset.AWAY
@@ -147,16 +163,26 @@ def evaluate_rooms(
         ):
             events.append(Event(EventKind.OVERRIDE_ENDED, {"room": room.room_id}))
             override = None
+        scheduled, scheduled_raise = _scheduled_target(
+            settings, config, preset, corridor_boost, away
+        )
         stored = trv_targets.get(room.room_id)
         manual_target = _manual_target(room, stored)
         if manual_target is not None and heating:
-            override = Override(target=manual_target, preset=preset, away=away)
-            events.append(
-                Event(
-                    EventKind.OVERRIDE_STARTED,
-                    {"room": room.room_id, "target": manual_target},
+            if abs(manual_target - scheduled) < SAME_TARGET:
+                if override is not None:
+                    events.append(
+                        Event(EventKind.OVERRIDE_ENDED, {"room": room.room_id})
+                    )
+                override = None
+            else:
+                override = Override(target=manual_target, preset=preset, away=away)
+                events.append(
+                    Event(
+                        EventKind.OVERRIDE_STARTED,
+                        {"room": room.room_id, "target": manual_target},
+                    )
                 )
-            )
         if override is not None:
             new_overrides[room.room_id] = override
 
@@ -168,13 +194,7 @@ def evaluate_rooms(
                 heat_target = override.target
                 source = TargetSource.OVERRIDE
             else:
-                heat_target = config.presets[preset]
-                if corridor_boost and config.corridor_neighbor and not away:
-                    raised = min(
-                        heat_target + settings.corridor_raise, settings.corridor_cap
-                    )
-                    raise_by = max(raised - heat_target, 0.0)
-                    heat_target = max(heat_target, raised)
+                heat_target, raise_by = scheduled, scheduled_raise
 
         cool_target: float | None = None
         if season is Season.SUMMER and config.cool_presets is not None and not away:

@@ -270,6 +270,29 @@ class TestRooms:
         assert "kitchen" not in next_period.state.overrides
         assert [e.kind for e in next_period.events] == [EventKind.OVERRIDE_ENDED]
 
+    def test_manual_change_to_schedule_target_is_not_override(self):
+        decision = decide(CONFIG, snapshot(manual={"living": 22.0}), winter_state())
+        assert decision.rooms["living"].source is TargetSource.SCHEDULE
+        assert decision.state.overrides == {}
+        assert decision.events == ()
+
+    def test_manual_change_back_to_schedule_ends_override(self):
+        first = decide(CONFIG, snapshot(manual={"living": 24.0}), winter_state())
+        back = decide(CONFIG, snapshot(manual={"living": 22.0}), first.state)
+        assert back.rooms["living"].source is TargetSource.SCHEDULE
+        assert back.rooms["living"].heat_target == 22.0
+        assert back.state.overrides == {}
+        assert [e.kind for e in back.events] == [EventKind.OVERRIDE_ENDED]
+
+    def test_manual_change_to_raised_target_is_not_override(self):
+        decision = decide(
+            CONFIG,
+            snapshot(corridor=(19.4, Preset.COMFORT), manual={"living": 23.0}),
+            winter_state(),
+        )
+        assert decision.rooms["living"].source is TargetSource.SCHEDULE
+        assert decision.rooms["living"].corridor_raise == 1.0
+
     def test_override_ends_when_leaving_home(self):
         first = decide(CONFIG, snapshot(manual={"living": 25.0}), winter_state())
         away = decide(CONFIG, snapshot(away=True), first.state)
